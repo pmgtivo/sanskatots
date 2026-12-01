@@ -27,7 +27,11 @@
     "Z6-0EAA-VBFM": { "book": "Pencil Control Tracing Book", "cost": 122, "note": "Amazon auto-generated SKU" },
     "4Z-QLDD-V8B2": { "book": "Shloka and Mantras Book", "cost": 58, "note": "Amazon auto-generated SKU, board book" },
     "EY-QW5X-NSUY": { "book": "All In One Busy Book", "cost": 262, "note": "Amazon auto-generated SKU" },
-    "J9-Z82A-TQ1M": { "book": "Learn Kannada Book", "cost": 106, "note": "Amazon auto-generated SKU for the Kannada write-and-wipe book" }
+    "J9-Z82A-TQ1M": { "book": "Learn Kannada Book", "cost": 106, "note": "Amazon auto-generated SKU for the Kannada write-and-wipe book" },
+    "MFWA01": { "book": "My First World Atlas", "cost": 104, "note": "Meesho SKU; cost per user Nov 2026" },
+    "MFAB": { "book": "My First World Atlas", "cost": 104, "note": "Amazon SKU; cost per user Nov 2026" },
+    "BGB01": { "book": "BhagavadGita Busy Book", "cost": 57, "note": "Meesho SKU for Bhagavad Gita for Kids; cost assumed = ST-BGK-01 - confirm" },
+    "ST-IMB-05": { "book": "Indian Mythology Busy Book", "cost": 160, "note": "cost assumed = ST-IMB-01 - confirm" }
   },
   "platforms": {
     "meesho": {
