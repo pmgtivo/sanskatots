@@ -1,0 +1,19 @@
+# Static note printed at the bottom of every Meesho label (English only).
+# One text for all labels. Edit it here; the compliance check runs on every run.
+#
+#   thanks : short thank-you line for the purchase
+#   review : the main block - a neutral request for an honest rating and review
+#   howto  : optional one-liner on where to rate (leave out unless you are sure of the app wording)
+#   signoff: optional sign-off (brand name only, no phone/links)
+#
+# Not allowed (the tool refuses to run): rewards or offers for a review, asking for a
+# particular rating ("5 star"), steering unhappy buyers away, phone numbers / links / QR /
+# social handles, non-English text.
+
+thanks: Thank you for your purchase!
+review: Please take a moment to rate and review your order in the Meesho app. Your honest feedback helps other families choose and helps us improve.
+signoff: - Team SanskaTots
+
+# A small black-line doodle of a person with folded hands (namaskara) sits beside the text,
+# humbly asking for the review. Set to off to leave it out.
+doodle: on

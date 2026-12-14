@@ -206,6 +206,10 @@ function renderSkus(r) {
   root.replaceChildren();
   if (!r.has_data) return;
 
+  const failed = r.skus.reduce((a, s) => a + s.returns + s.rto, 0);
+  const succeeded = r.skus.reduce((a, s) => a + s.succeeded, 0);
+  const totalLoss = r.skus.reduce((a, s) => a + s.return_loss, 0);
+
   root.append(card('SKU-level P&L — ' + r.month_label,
     table([
       { key: 'sku', label: 'SKU' },
@@ -219,8 +223,20 @@ function renderSkus(r) {
       { key: 'asp', label: 'ASP', fmt: money },
       { key: 'settle_per_unit', label: 'Settle/unit', fmt: money },
       { key: 'contrib_per_unit', label: 'Contribution/unit', fmt: money, signed: true },
+      { key: 'succeeded', label: 'Succeeded', fmt: num },
+      { key: 'return_shipping', label: 'Return ship', fmt: money, signed: true },
+      { key: 'writeoff', label: 'Damage loss', fmt: money, signed: true },
+      { key: 'loss_per_succeeded', label: 'Loss / succeeded per order', fmt: money, signed: true },
+      { key: 'net_contrib_per_unit', label: 'Net contribution/unit', fmt: money, signed: true },
       { key: 'gross_profit', label: 'Gross profit', fmt: money, signed: true },
-    ], r.skus)));
+    ], r.skus, {
+      note: 'Return loss = return shipping on returned orders + damage on returned/RTO stock (' + r.writeoff_pct +
+        '% of its cost, i.e. 100% − resell rate). It is spread over succeeded orders (delivered + exchange; ' +
+        'in-transit orders are left out until they close): loss / succeeded per order = (return ship + damage) ÷ succeeded. ' +
+        'Net contribution/unit = contribution/unit − loss / succeeded per order. ' +
+        'All SKUs: ' + money0(Math.abs(totalLoss)) + ' lost on ' + num(failed) + ' failed orders = ' +
+        money(succeeded ? Math.abs(totalLoss) / succeeded : 0) + ' per succeeded order.',
+    })));
 
   const payback = r.skus
     .filter((s) => s.contrib_per_unit > 0)

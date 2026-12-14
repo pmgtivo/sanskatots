@@ -1,0 +1,4 @@
+{
+  "_comment": "Optional names for SKUs that are NOT in tools/pnl_studio/config/catalog.json. Labels of a SKU listed here are grouped under this name when --group product is used. Format: SKU -> Product name.",
+  "HL01": "Self-Adhesive Hook and Loop Velcro Dots"
+}

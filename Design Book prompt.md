@@ -195,15 +195,17 @@ Important: Generate one story design take approval or design changes request the
 
 
 
-Your Role is Wolrd top best seller kids book illustrator, and I am asking you to illustrate below premium complete book for me.
-create a complete Book design by referring to the attached file(Begin to write book),this book is for kids, so make it elegant and colorful.
-Keep the Page or elements outline more attractive design.
+Your Role is Wolrd top best seller kids book illustrator, and I am asking you to illustrate a book which is exactly or closely resembles the attached book which should be premium complete book for me.
+create a complete Book design by referring to the attached file(Math wizard),this book is for kids, so make it elegant and colorful.
+Keep the Page Tittle and elements outline more attractive and engaging design.
 
-Technical requirements - Book should be A4 potrait dimension. refer the book and its concepts and try to illustrate it in same way if possible try to understand the illustration done in book and similar fashion if you can do it in different way think out of the box and try to achieve unique design
+Technical requirements - Book should be A4 potrait dimension. refer the book and its concepts and try to illustrate it in same way if possible try to understand the illustration done in book and similar fashion if you can do it in different way think out of the box and try to achieve unique design.
+also do not forget to maintain consistency in style, color palette, and overall design throughout the book. and this book is for Indian kids. so maintain cultural relevance and include elements that resonate with Indian children. 
 
-Art style think what is suitable for book only requirement is book should look elegant and super attractive for kids 
+Art style think what is suitable for book, and only requirement is book should look elegant and super attractive for kids 
 
 Entire book should be Print ready quality(No compromise on quality), all the images and text should be higher pixels quality and have no quality issues.
+move all important content about 6 mm inside the existing A4 edges while keeping the background full-bleed.
 
 ask questions if you have any doubts in design or in anything.
 Important: Generate one story design take approval or design changes request then once approved go ahead and design other all pages.

@@ -147,11 +147,18 @@ def render(result: Dict[str, Any]) -> str:
     add("## 7. SKU detail")
     add("")
     add(_table(["SKU", "Book", "Cost/unit", "Orders", "Units", "Returns", "RTO", "ASP",
-                "Settle/unit", "Contribution/unit", "Gross profit"],
+                "Settle/unit", "Contribution/unit", "Succeeded", "Return ship", "Damage loss",
+                "Loss / succeeded per order", "Net contribution/unit", "Gross profit"],
                [[s["sku"], s["book"], _money(s["cost"], cur), _num(s["orders"]), _num(s["units_sold"]),
                  _num(s["returns"]), _num(s["rto"]), _money(s["asp"], cur),
                  _money(s["settle_per_unit"], cur), _money(s["contrib_per_unit"], cur),
+                 _num(s["succeeded"]), _money(s["return_shipping"], cur), _money(s["writeoff"], cur),
+                 _money(s["loss_per_succeeded"], cur), _money(s["net_contrib_per_unit"], cur),
                  _money(s["gross_profit"], cur)] for s in result["skus"]]))
+    add("")
+    add("> Return loss (return shipping + %d%% damage on returned/RTO stock) is spread over succeeded "
+        "orders (delivered + exchange; in-transit excluded): loss / succeeded per order = loss ÷ succeeded, "
+        "and net contribution/unit = contribution/unit − that loss." % result["writeoff_pct"])
     add("")
 
     add("## 8. P&L statement")

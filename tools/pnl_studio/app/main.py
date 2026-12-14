@@ -341,9 +341,23 @@ def _resolve_gst_path(raw: Optional[str], default: str) -> str:
     return candidate
 
 
+class RevalidatingStaticFiles(StaticFiles):
+    """Static files that the browser re-checks on every load.
+
+    Without a Cache-Control header browsers cache JS/CSS heuristically (a fraction of the file's
+    age), so an edited app.js can go unseen for days after a restart. `no-cache` still allows a
+    cheap 304 via the ETag when nothing changed.
+    """
+
+    def file_response(self, *args, **kwargs):
+        response = super().file_response(*args, **kwargs)
+        response.headers["Cache-Control"] = "no-cache"
+        return response
+
+
 @app.get("/")
 def index() -> FileResponse:
-    return FileResponse(os.path.join(STATIC_DIR, "index.html"))
+    return FileResponse(os.path.join(STATIC_DIR, "index.html"), headers={"Cache-Control": "no-cache"})
 
 
 @app.exception_handler(ValueError)
@@ -351,4 +365,4 @@ def value_error_handler(request, exc: ValueError) -> JSONResponse:
     return JSONResponse({"detail": str(exc)}, status_code=400)
 
 
-app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+app.mount("/static", RevalidatingStaticFiles(directory=STATIC_DIR), name="static")

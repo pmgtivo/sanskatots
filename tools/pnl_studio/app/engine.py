@@ -79,6 +79,11 @@ def _group_pnl(g: pd.DataFrame, fg: pd.DataFrame, resell_rate: float) -> Dict[st
     gross_sale = _f(g["gross_sale"].sum())
     delivered = g[st == DELIVERED]
 
+    # Failed orders cost return shipping plus damaged stock; that loss is carried by the orders that
+    # succeeded. In-transit orders are left out of the divisor: their outcome is not known yet.
+    succeeded = o_del + o_exc
+    return_loss = _f(g["return_shipping"].sum() - cogs_writeoff)
+
     return {
         "orders": int(len(g)),
         "units_sold": units_sold,
@@ -104,6 +109,9 @@ def _group_pnl(g: pd.DataFrame, fg: pd.DataFrame, resell_rate: float) -> Dict[st
         "avg_cost": _f(cogs_sold / units_sold) if units_sold else 0.0,
         "cogs": -cogs_sold,
         "writeoff": -cogs_writeoff,
+        "succeeded": succeeded,
+        "return_loss": return_loss,
+        "loss_per_succeeded": _f(return_loss / succeeded) if succeeded else 0.0,
         "gross_profit": gross_profit,
         "gp_per_unit": _f(gross_profit / units_sold) if units_sold else 0.0,
         "gp_pct": _pct(gross_profit, gross_sale, 1),
@@ -264,6 +272,9 @@ def compute(
                 row["book"] = str(g["_book"].iloc[0])
                 row["cost"] = _f(g["_cost"].iloc[0])
                 row["contrib_per_unit"] = _f(row["settle_per_unit"] - row["cost"]) if row["settle_per_unit"] else 0.0
+                row["net_contrib_per_unit"] = (
+                    _f(row["contrib_per_unit"] + row["loss_per_succeeded"]) if row["settle_per_unit"] else 0.0
+                )
             rows.append(row)
         rows.sort(key=lambda r: -r["gross_profit"])
         return rows

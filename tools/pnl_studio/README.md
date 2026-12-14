@@ -94,6 +94,17 @@ are allocated pro-rata by gross sale, so per-book ACOS is identical across books
 by construction. It is a modelling assumption, not an observed figure — the UI
 and report both say so.
 
+**Return loss per succeeded order (SKUs tab).** A SKU's failed orders cost
+return shipping (the platform's own return fee, ~₹157 on Meesho returns) plus
+damage on the returned stock (cost × returned/RTO units × (1 − resell rate), so
+a 70% resell rate is 30% damage). That loss is spread over the orders that
+succeeded (delivered + exchange; in-transit orders are left out until they
+close): `loss / succeeded per order = (return shipping + damage) ÷ succeeded`.
+*Net contribution/unit* is contribution/unit minus that loss. With 100 orders,
+10 failed and 90 succeeded, the 10 failures' shipping and damage are divided by
+90. The loss uses the same figures as the Returns tab, and the damage share
+follows the resell-rate slider.
+
 ## Assumptions you control
 
 In the **Config** tab (persisted to `config/catalog.json`):
