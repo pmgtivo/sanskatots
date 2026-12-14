@@ -6,7 +6,7 @@ import re
 from datetime import date
 from typing import List, Optional, Tuple
 
-import fitz  # PyMuPDF
+import pymupdf as fitz  # PyMuPDF
 
 from .geometry import tax_invoice_y
 from .models import Item

@@ -2,8 +2,8 @@
 
 | | |
 | --- | --- |
-| Status | Draft v0.6 — **Label Studio and the core of the Daily Order Analysis are implemented** (see §14 and the README); the remaining items are listed there |
-| Changes | **v0.2:** Daily Order Analysis is quantities only (what sold, how many, including products that sold zero); all profit, cost, fee and ad logic removed. **v0.3:** the thank-you note is Meesho-only and its main purpose is an honest review request; compliance rules allow a neutral request and block incentives, rating dictation, gating and off-Meesho routing. **v0.4:** per-platform input/output contract made explicit; new optional **group by product → one PDF per product**. **v0.5:** **every output label is 4x6**; the Meesho label is **never trimmed or restyled** (a 4x6 label is kept exactly, an A4 sheet is scaled whole so the invoice and product name stay) and the note goes **only into the empty space below**; the note is **English only** and carries a **folded-hands (namaskara) doodle**; the tool **notices new SKUs/products, asks for approval and saves them to config**. **v0.6:** every generated file carries the run's **date and time**; the daily report has **no comparisons** (no yesterday / last-week / 7-day / 30-day figures, no sharp-drop alert); **no side files by default** - the daily report is printed only, and the markdown, CSVs, history and label manifests are opt-in flags. |
+| Status | Draft v0.7 — **Label Studio and the core of the Daily Order Analysis are implemented** (see §14 and the README); the remaining items are listed there |
+| Changes | **v0.2:** Daily Order Analysis is quantities only (what sold, how many, including products that sold zero); all profit, cost, fee and ad logic removed. **v0.3:** the thank-you note is Meesho-only and its main purpose is an honest review request; compliance rules allow a neutral request and block incentives, rating dictation, gating and off-Meesho routing. **v0.4:** per-platform input/output contract made explicit; new optional **group by product → one PDF per product**. **v0.5:** **every output label is 4x6**; the Meesho label is **never trimmed or restyled** (a 4x6 label is kept exactly, an A4 sheet is scaled whole so the invoice and product name stay) and the note goes **only into the empty space below**; the note is **English only** and carries a **folded-hands (namaskara) doodle**; the tool **notices new SKUs/products, asks for approval and saves them to config**. **v0.6:** every generated file carries the run's **date and time**; the daily report has **no comparisons** (no yesterday / last-week / 7-day / 30-day figures, no sharp-drop alert); **no side files by default** - the daily report is printed only, and the markdown, CSVs, history and label manifests are opt-in flags. **v0.7:** runs on **Windows** as well as macOS (`labels.bat`, `daily.bat`, `setup_windows.bat`, cross-platform `hub.py` with a private `.venv`; Windows-safe file names, path-length and locked-file handling); PyMuPDF is pinned to 1.x. |
 | Date | 14 Dec 2026 |
 | Owner | Prashanth (Deethya Enterprises / SanskaTots) |
 | Replaces / absorbs | `shipping_label_cropper`, `amazon_label_packer`, `myOrdersNotPickedUpTool`, the daily part of `order_command_center` |
@@ -74,7 +74,7 @@ Volume today (Nov-2026): Meesho 439 orders (≈14.6/day), Amazon 135 (≈4.5/day
 
 **Non-goals (v1)**: profit, cost, fee, ad or revenue calculations in the daily analysis (they stay in `pnl_studio`, monthly); thank-you/review notes on Amazon or Flipkart labels; incentivised, rating-dictating or filtered ("gated") review requests; creating labels/AWBs or booking pickups (platforms do this); GST filing; multi-user, cloud sync or accounts; scraping seller panels with credentials.
 
-**User**: one founder-operator, macOS, ~25 orders/day, prints 4x6 thermal and/or A4, comfortable with a local browser app and CLI.
+**User**: one founder-operator, macOS **and Windows**, ~25 orders/day, prints 4x6 thermal and/or A4, comfortable with a local browser app and CLI.
 
 **Success measures (proposed targets — confirm)**
 
@@ -366,7 +366,7 @@ Append-only daily snapshot (DA-45): `day, platform, book, sku, orders, ordered_u
 | NF-4 | M | **Never destructive:** originals untouched; outputs get new names. |
 | NF-5 | M | **Explainability:** every quantity in the report can be traced to order lines (click-through or exported CSV). |
 | NF-6 | M | **Resilience:** a bad page/file never aborts the run; it is skipped, listed, and the rest completes. |
-| NF-7 | M | **Compatibility:** macOS; Python 3.9+ (the repo's `.venv` is 3.9.6, other scripts were built on 3.14); same stack as `pnl_studio` (FastAPI, PyMuPDF, pandas, openpyxl) — no new heavy dependencies beyond a bundled Unicode font and, optionally, a barcode decoder. |
+| NF-7 | M | **Compatibility:** **macOS and Windows 10/11** (Linux works too); Python 3.9+ (the repo's `.venv` is 3.9.6; a fresh install of PyMuPDF 1.x on 3.14 was also tested); only two dependencies, `pymupdf>=1.24.3,<2` and `openpyxl`, installed into a private `.venv` by `hub.py` / `setup_windows.bat`. On Windows file names follow Windows rules (illegal characters, device names, 260-character path limit), the console never crashes on a character it cannot show, and a locked file gives a plain-language message. |
 | NF-8 | S | **Tests:** anonymised fixture PDFs per platform and format (Meesho 4x6 and the 3-courier A4 set, Amazon pairs incl. a multi-item order, Flipkart A4 label + invoice, a Delhivery card) plus golden-file checks; a mixed-platform fixture for group-by-product (several books, one multi-product order, one unmapped SKU); fixture order exports with a zero-sold product, a cancelled line and a missing platform. |
 | NF-9 | S | **Usability:** no command-line knowledge needed for the daily flow; errors written in plain language with the next step. |
 | NF-10 | S | **Documentation:** README with the daily routine, where to download each file, and a "when a platform changes its label or export" guide. |
@@ -486,9 +486,9 @@ Assumptions already made: single user on macOS; ~23 orders/day today, designed f
 
 ---
 
-## 14. Implementation status (v0.6)
+## 14. Implementation status (v0.7)
 
-Built and tested (73 automated tests on synthetic data; also run on your real labels and the real November order exports):
+Built and tested (83 automated tests on synthetic data; also run on your real labels and the real November order exports). **Windows:** the Windows-specific rules are unit-tested on macOS and the launcher path (private `.venv`, install, self-check, both tools) was run end to end on macOS, but the `.bat` files have not yet been run on a real Windows PC - run `hub.bat check` and `hub.bat tests` there first (README, "Windows"):
 
 | Area | Done | Not done yet |
 | --- | --- | --- |

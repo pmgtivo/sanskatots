@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 from typing import List, Tuple
 
-import fitz  # PyMuPDF
+import pymupdf as fitz  # PyMuPDF
 
 from .extract import (extract_amazon_invoice, extract_flipkart, extract_meesho, find_courier,
                       find_order_date, is_amazon_invoice)

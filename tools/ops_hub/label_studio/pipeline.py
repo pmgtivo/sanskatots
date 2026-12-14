@@ -3,16 +3,18 @@
 from __future__ import annotations
 
 import csv
+import os
 import re
 from dataclasses import dataclass, field, replace
 from datetime import datetime
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Set, Tuple
 
-import fitz  # PyMuPDF
+import pymupdf as fitz  # PyMuPDF
 
 from .catalog import DEFAULT_CATALOG, DEFAULT_NAMES, ProductResolver, safe_name
 from .compose import Composer
+from .console import too_long
 from .grouping import Group, add_cover_sheet, plan_groups, unit_sort_key
 from .learn import find_new, review_new
 from .models import MARKER, PLATFORMS, Composed, Unit
@@ -89,12 +91,16 @@ def parse_size(spec: str) -> Tuple[float, float]:
     return w * factor, h * factor
 
 
+def is_pdf_file(f: Path) -> bool:
+    """A real PDF by name: any letter case (.PDF), not an editor lock file (~$) or a macOS '._' copy artefact."""
+    return f.is_file() and f.suffix.lower() == ".pdf" and not f.name.startswith(("~$", "._"))
+
+
 def collect_pdfs(inputs: List[Path], recursive: bool) -> Tuple[List[Path], int]:
     pdfs: List[Path] = []
     for p in inputs:
         if p.is_dir():
-            found = p.rglob("*.pdf") if recursive else p.glob("*.pdf")
-            pdfs += [f for f in found if f.is_file()]
+            pdfs += [f for f in (p.rglob("*") if recursive else p.glob("*")) if is_pdf_file(f)]
         elif p.is_file() and p.suffix.lower() == ".pdf":
             pdfs.append(p)
         else:
@@ -111,6 +117,9 @@ def unique_path(directory: Path, name: str) -> Path:
     while path.exists():
         path = directory / f"{base.stem} ({n}){base.suffix}"
         n += 1
+    if too_long(path, os.name == "nt"):
+        raise RunError(f"the output path is too long for Windows ({len(str(path))} characters): {path}\n"
+                       "  Use a shorter folder (for example -o C:\\Labels\\out).")
     return path
 
 
@@ -118,7 +127,7 @@ def output_name(g: Group, grouped: bool, when: str) -> str:
     """`when` is the run's date and time (2026-12-14_233746), shared by every file of one run."""
     if not grouped:
         return f"labels_{when}_{g.labels}-orders.pdf"
-    return f"{safe_name(g.name)} - {g.labels} label{'' if g.labels == 1 else 's'} - {when}.pdf"
+    return f"{safe_name(g.name, 70)} - {g.labels} label{'' if g.labels == 1 else 's'} - {when}.pdf"
 
 
 def default_output_dir(inputs: List[Path]) -> Path:
@@ -147,6 +156,9 @@ def run(opts: Options, log: Callable[[str], None] = print) -> RunResult:
         resolver = ProductResolver(opts.catalog, opts.names, opts.products)
     except ValueError as exc:
         raise RunError(str(exc)) from exc
+    if resolver.catalog_missing:
+        res.warnings.append(f"product catalogue not found: {opts.catalog} - every SKU will look new. Keep the "
+                            "tools\\pnl_studio folder next to tools\\ops_hub (or pass --catalog).")
 
     # ---- inputs
     for p in opts.inputs:
@@ -241,8 +253,13 @@ def run(opts: Options, log: Callable[[str], None] = print) -> RunResult:
             if len(out) != expected:
                 raise ReconcileError(f"{path.name}: {len(out)} pages written, {expected} expected")
             out.set_metadata({"title": g.name, "producer": "SanskaTots Label Studio", "keywords": MARKER})
-            out.save(path, garbage=3, deflate=True)
-            out.close()
+            try:
+                out.save(path, garbage=3, deflate=True)
+            except Exception as exc:
+                raise RunError(f"could not save {path} ({exc}). If it is open in a PDF viewer close it; on Windows keep "
+                               "folder paths short (limit about 260 characters).") from exc
+            finally:
+                out.close()
             res.files.append(path)
 
         written = sum(g.labels for g in res.groups)

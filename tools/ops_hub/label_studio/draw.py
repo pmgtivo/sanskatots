@@ -6,7 +6,7 @@ import re
 import unicodedata
 from typing import List, Optional
 
-import fitz  # PyMuPDF
+import pymupdf as fitz  # PyMuPDF
 
 FONT = "helv"
 FONT_BOLD = "hebo"

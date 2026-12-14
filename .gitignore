@@ -7,5 +7,5 @@ Reels/~$SanskaTots_Content.xlsx
 /Amazon search terms
 # Customer labels (names and addresses) must never be committed
 /Labels
-__pycache__/
+/tools/ops_hub/.venv/__pycache__/
 /Reels

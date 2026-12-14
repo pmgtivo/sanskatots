@@ -9,8 +9,10 @@ from pathlib import Path
 from typing import List, Optional
 
 from label_studio.catalog import DEFAULT_CATALOG, DEFAULT_NAMES, ProductResolver
+from label_studio.console import friendly
 from label_studio.learn import find_new, review_new
 from label_studio.models import Item, Unit
+from label_studio.pipeline import RunError
 
 from .analysis import DEFAULT_MASTER, analyse, load_master_config
 from .history import read_history
@@ -62,6 +64,7 @@ def build_parser() -> argparse.ArgumentParser:
     return ap
 
 
+@friendly
 def main(argv: Optional[List[str]] = None) -> int:
     args = build_parser().parse_args(argv)
     day: date = args.date if isinstance(args.date, date) else parse_day(args.date)
@@ -87,6 +90,9 @@ def main(argv: Optional[List[str]] = None) -> int:
     except ValueError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2
+    if resolver.catalog_missing:
+        print(f"WARNING: product catalogue not found: {args.catalog} - every SKU will look new. Keep the "
+              "tools\\pnl_studio folder next to tools\\ops_hub (or pass --catalog).", file=sys.stderr)
 
     # new SKUs in the last 30 days: suggest, ask, and only then save
     recent = [Unit(ln.platform, Path(ln.source), 0, items=[Item(ln.sku, ln.title, ln.qty)])
@@ -111,8 +117,12 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     if args.output_dir and not (args.md or args.csv or args.history):
         print("! -o has no effect unless --md, --csv or --history is given (nothing is saved by default)", file=sys.stderr)
-    files = write_outputs(rep, loaded, out_dir, resolver, datetime.now(),
-                          md=args.md, csvs=args.csv, history=args.history)
+    try:
+        files = write_outputs(rep, loaded, out_dir, resolver, datetime.now(),
+                              md=args.md, csvs=args.csv, history=args.history)
+    except RunError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 2
     if files:
         print(f"\nWritten to {out_dir}:")
         for f in files:

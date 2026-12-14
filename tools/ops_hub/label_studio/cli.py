@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 from typing import List, Optional
 
+from .console import friendly
 from .pipeline import Options, ReconcileError, RunError, run
 
 
@@ -48,6 +49,7 @@ def build_parser() -> argparse.ArgumentParser:
     return ap
 
 
+@friendly
 def main(argv: Optional[List[str]] = None) -> int:
     args = build_parser().parse_args(argv)
     opts = Options(

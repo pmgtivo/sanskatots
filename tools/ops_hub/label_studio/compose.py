@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from typing import Dict, List, Optional, Tuple
 
-import fitz  # PyMuPDF
+import pymupdf as fitz  # PyMuPDF
 
 from .draw import LINE, amazon_title, draw_banner, draw_box, fit_font_size, latin, row_count
 from .geometry import content_bbox, find_blank_bands, ink_bottom, label_clip

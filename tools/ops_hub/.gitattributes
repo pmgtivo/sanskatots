@@ -1,0 +1,5 @@
+# Windows batch files need CRLF line endings; the macOS/Linux launchers need LF.
+*.bat text eol=crlf
+*.py text eol=lf
+labels text eol=lf
+daily text eol=lf

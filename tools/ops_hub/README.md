@@ -23,6 +23,7 @@ runs never overwrite each other. Files made by this tool are recognised and igno
 run, so running it twice never doubles anything.
 
 Alias (add to `~/.zshrc`): `alias labels='~/sourcecode/Deethya/sanskatots/tools/ops_hub/labels'`
+On **Windows** use `labels.bat` / `daily.bat` instead - see [Windows](#windows).
 
 ## What happens to each platform
 
@@ -162,20 +163,79 @@ read. The product list is every book in the catalogue plus the saved names plus 
 (`extra_books` such as "3D Paper Toy Crafts" that have no SKU yet, `inactive` to hide a product, `listed_on` to force
 the platforms).
 
+## Windows
+
+Both tools run on **Windows 10/11** exactly as on a Mac (same output, same file names). Needs Python 3.9 or newer and
+an internet connection once.
+
+**1. Install Python.** Download it from python.org, and on the first installer screen tick **"Add python.exe to PATH"**
+(keep "py launcher" ticked too). Open a new Command Prompt and check: `py -3 --version` (or `python --version`).
+
+**2. Get the tool.** Either `git clone https://github.com/pmgtivo/sanskatots.git`, or copy two things and keep this
+layout, because Label Studio reads the product catalogue from the sibling folder:
+
+```
+sanskatots\tools\ops_hub\                         (this folder)
+sanskatots\tools\pnl_studio\config\catalog.json   (the shared SKU -> book catalogue)
+```
+
+**3. One-time setup.** Double-click `setup_windows.bat` (or run `hub.bat setup`). It builds a private Python
+environment in `tools\ops_hub\.venv` (about 75 MB, nothing is installed system-wide), installs PyMuPDF and openpyxl,
+and ends with a self-check that must say **`All good.`**
+
+**4. Every day.** Open Command Prompt (or PowerShell) in `tools\ops_hub` and pass your labels folder:
+
+```bat
+labels.bat C:\Users\you\Labels                        :: one merged PDF, written into that folder
+labels.bat C:\Users\you\Labels --group product        :: one PDF per product
+labels.bat "C:\Users\you\My Labels" -o D:\Printed     :: a folder with spaces, output elsewhere
+daily.bat  C:\Users\you\Labels                        :: today's quantities (printed on screen)
+daily.bat  C:\Users\you\Labels --md --csv             :: ... and also save the report / CSVs
+```
+
+In PowerShell put `.\` in front (`.\labels.bat ...`). To type just `labels ...` from any folder, add
+`...\sanskatots\tools\ops_hub` to your PATH (Start -> "Edit environment variables for your account" -> Path -> New).
+`hub.bat check` re-runs the self-check and `hub.bat tests` runs the automated tests on that machine.
+
+Things that behave differently on Windows:
+
+* **A quoted folder must not end with a backslash.** `"C:\My Labels\"` is read wrongly by Windows; write
+  `"C:\My Labels"`. The tool detects this and says so.
+* **Close the file first.** Windows will not let the tool overwrite a PDF / CSV that is open in a viewer or Excel
+  (only matters for the one fixed file `daily_history.csv`; every other file has a new date-time name).
+* **Keep folder paths short.** Windows stops at about 260 characters; the tool refuses with a clear message and
+  suggests a shorter `-o` folder instead of failing half-way. Product names in file names are cut to 70 characters.
+* File names are made Windows-safe (no `: * ? " < > |`, no trailing dot, no device names such as `CON`), and `.PDF`
+  in capitals is found like `.pdf`. Files that macOS leaves behind (`._name.pdf`) are ignored.
+* Unusual characters the console font cannot show appear as `?`; nothing crashes.
+
+| Problem | Fix |
+| --- | --- |
+| `'python' is not recognized` / `No suitable Python found` | Install Python 3.9+ and tick "Add to PATH", then open a **new** terminal. |
+| Setup stops at "installation failed" | Needs internet (or your proxy). Delete `tools\ops_hub\.venv` and run `setup_windows.bat` again. |
+| Windows SmartScreen blocks the `.bat` | Right-click the file -> Properties -> **Unblock** (files from a downloaded ZIP), or "Run anyway". |
+| Self-check says the catalogue is NOT FOUND | `tools\pnl_studio\config\catalog.json` must sit next to `tools\ops_hub` (or use `--catalog`). |
+| Nothing found in the folder | Labels must be `.pdf` files directly in it (sub-folders are searched too). |
+
+macOS / Linux keep working as before (`tools/ops_hub/labels`, `tools/ops_hub/daily`); `python3 tools/ops_hub/hub.py
+labels <folder>` works there too and is what the `.bat` files call.
+
 ## Layout
 
 ```
-labels                  Label Studio launcher (uses the repo .venv)
-daily                   Daily Orders launcher
+labels, daily           macOS/Linux launchers (use the repo .venv)
+labels.bat, daily.bat   Windows launchers      hub.bat (any command)     setup_windows.bat (one-time setup)
+hub.py                  cross-platform entry point: setup | check | tests | labels | daily (private .venv)
 label_studio/           scan.py (page types, pairing)  extract.py (SKU/qty/order id)  compose.py (output pages)
                         note.py (note text, lint, layout)  doodle.py  learn.py (new SKUs)  catalog.py
-                        grouping.py  pipeline.py  cli.py  geometry.py  draw.py
+                        grouping.py  pipeline.py  cli.py  geometry.py  draw.py  console.py (Windows-safe output)
 daily_orders/           loader.py (exports -> order lines)  analysis.py (quantities, alerts)  render.py  cli.py
 config/                 meesho_note.txt, product_names.json, product_master.json
 tests/                  synthetic PDFs and exports, no customer data
 ```
 
 Run the tests: `cd tools/ops_hub && ../../.venv/bin/python -m unittest discover -s tests -t .`
+(on Windows: `hub.bat tests`).
 
 ## Not included yet (see REQUIREMENTS.md)
 

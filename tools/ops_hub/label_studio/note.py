@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import List, Optional
 
-import fitz  # PyMuPDF
+import pymupdf as fitz  # PyMuPDF
 
 from .doodle import doodle_width, draw_namaste
 from .draw import FONT, FONT_BOLD, draw_centered, wrap

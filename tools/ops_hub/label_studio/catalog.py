@@ -34,10 +34,16 @@ def short_title(title: str, limit: int = 50) -> str:
     return title if len(title) <= limit else title[: limit - 1].rstrip() + "..."
 
 
+WINDOWS_RESERVED = {"CON", "PRN", "AUX", "NUL", *(f"COM{i}" for i in range(1, 10)), *(f"LPT{i}" for i in range(1, 10))}
+
+
 def safe_name(text: str, limit: int = 90) -> str:
+    """A file name that is legal on Windows as well as macOS: no \\ / : * ? " < > |, no trailing dot or space,
+    and not a reserved device name such as CON or NUL."""
     text = re.sub(r'[\\/:*?"<>|\x00-\x1f]', "-", text)
     text = re.sub(r"\s+", " ", text).strip(" .-")
-    return text[:limit].rstrip(" .-") or "Unnamed"
+    text = text[:limit].rstrip(" .-") or "Unnamed"
+    return text + "_" if text.split(".")[0].upper() in WINDOWS_RESERVED else text
 
 
 def _product_key(name: str) -> str:
@@ -67,6 +73,7 @@ class ProductResolver:
         self.names_path = Path(names) if names else None
         self.sku_to_book: Dict[str, str] = {}
         self.display: Dict[str, str] = {}  # normalised SKU -> the spelling used in the catalogue
+        self.catalog_missing = bool(catalog) and not Path(catalog).is_file()
         if catalog and Path(catalog).is_file():
             data = json.loads(Path(catalog).read_text(encoding="utf-8"))
             for sku, row in (data.get("skus") or {}).items():

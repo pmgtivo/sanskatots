@@ -146,7 +146,7 @@ def discover(inputs: List[Path], recursive: bool = True) -> List[Path]:
             files += [f for f in found if f.is_file()]
         elif p.is_file():
             files.append(p)
-    keep = [f for f in files if f.suffix.lower() in SUFFIXES and not f.name.startswith("~$")
+    keep = [f for f in files if f.suffix.lower() in SUFFIXES and not f.name.startswith(("~$", "._"))
             and not f.name.lower().startswith(OWN_PREFIXES)]
     return sorted({f.resolve() for f in keep}, key=lambda f: (str(f.parent).lower(), f.name.lower()))
 
@@ -327,11 +327,10 @@ def discover_pdfs(inputs: List[Path], recursive: bool = True) -> List[Path]:
     files: List[Path] = []
     for p in inputs:
         if p.is_dir():
-            found = p.rglob("*.pdf") if recursive else p.glob("*.pdf")
-            files += [f for f in found if f.is_file()]
+            files += [f for f in (p.rglob("*") if recursive else p.glob("*")) if f.is_file() and f.suffix.lower() == ".pdf"]
         elif p.is_file() and p.suffix.lower() == ".pdf":
             files.append(p)
-    keep = [f for f in files if not f.name.startswith("~$")]
+    keep = [f for f in files if not f.name.startswith(("~$", "._"))]
     return sorted({f.resolve() for f in keep}, key=lambda f: (str(f.parent).lower(), f.name.lower()))
 
 
@@ -342,7 +341,7 @@ def _load_labels(res: LoadResult, latest: Dict[Tuple[str, str], OrderLine], inpu
     pdfs = discover_pdfs(inputs, recursive)
     if not pdfs:
         return
-    import fitz
+    import pymupdf as fitz
 
     from label_studio.scan import is_own_output, split_units
 

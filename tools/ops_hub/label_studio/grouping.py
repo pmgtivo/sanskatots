@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Dict, List
 
-import fitz  # PyMuPDF
+import pymupdf as fitz  # PyMuPDF
 
 from .catalog import MULTI_KEY, UNCLASSIFIED_KEY, ProductResolver
 from .draw import FONT, FONT_BOLD, latin, wrap

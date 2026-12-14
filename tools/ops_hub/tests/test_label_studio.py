@@ -12,7 +12,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import List
 
-import fitz
+import pymupdf as fitz
 
 from label_studio.catalog import ProductResolver
 from label_studio.geometry import label_clip

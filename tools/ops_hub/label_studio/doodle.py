@@ -6,7 +6,7 @@ shapes: black on white only (thermal printers), no emoji glyphs, no stars.
 
 from __future__ import annotations
 
-import fitz  # PyMuPDF
+import pymupdf as fitz  # PyMuPDF
 
 CANVAS_W, CANVAS_H = 100.0, 110.0
 ASPECT = CANVAS_W / CANVAS_H  # width / height of the doodle's drawing area
