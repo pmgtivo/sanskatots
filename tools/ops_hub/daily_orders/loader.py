@@ -343,9 +343,11 @@ def _load_labels(res: LoadResult, latest: Dict[Tuple[str, str], OrderLine], inpu
         return
     import pymupdf as fitz
 
+    from label_studio.extract import extract_prepacked_amazon
     from label_studio.scan import is_own_output, split_units
 
     labels = {p: 0 for p in PLATFORMS}
+    packed = 0   # Amazon labels read from the old packer tool's finished labels
     ignored_for_export = {p: 0 for p in PLATFORMS}
     files = {p: set() for p in PLATFORMS}
     dates = {p: [] for p in PLATFORMS}
@@ -360,17 +362,32 @@ def _load_labels(res: LoadResult, latest: Dict[Tuple[str, str], OrderLine], inpu
         except Exception as exc:
             res.warnings.append(f"{path.name}: could not be opened ({exc})")
             continue
+        prepacked: Dict[int, list] = {}
         try:
             units, _warns = split_units(doc, path)
+            for unit in units:  # Amazon labels the old packer tool already finished (no invoice page)
+                if unit.platform == "other":
+                    items = extract_prepacked_amazon(doc[unit.page])
+                    if items:
+                        prepacked[unit.page] = items
         finally:
             doc.close()
         as_of = datetime.fromtimestamp(path.stat().st_mtime)
         recognised = False
         for unit in units:
-            if unit.platform == "other" or not unit.items:
+            platform, items = unit.platform, unit.items
+            if platform == "other":
+                if unit.page not in prepacked:
+                    continue
+                platform, items = "amazon", prepacked[unit.page]
+                packed += 1
+            elif not items:
+                # never drop a label silently: a recognised label whose SKU could not be read is not counted
+                res.warnings.append(f"{platform.capitalize()}: {path.name} p{unit.page + 1} is a {platform.capitalize()} "
+                                    "label but no SKU / quantity could be read from it - NOT counted")
                 continue
             recognised = True
-            p = unit.platform
+            p = platform
             if p in skip:
                 ignored_for_export[p] += 1
                 continue
@@ -379,7 +396,7 @@ def _load_labels(res: LoadResult, latest: Dict[Tuple[str, str], OrderLine], inpu
                 dates[p].append(unit.order_date)
             d = unit.order_date if (by_order_date and unit.order_date) else day
             new = False
-            for item in unit.items:
+            for item in items:
                 line_id = f"{order_id}|{item.sku}"
                 if (p, line_id) in latest:
                     res.duplicates += 1
@@ -417,5 +434,9 @@ def _load_labels(res: LoadResult, latest: Dict[Tuple[str, str], OrderLine], inpu
                 text += f" (order dates printed on the labels: {a}" + (f" to {b}" if a != b else "") + ")"
             text += "."
         res.notes.append(text)
+    if packed:
+        res.notes.append(f"Amazon: {packed} label(s) were read from labels the old Amazon packer tool already finished "
+                         "(a 'QTY n | title [SKU]' line, no invoice). They carry no order number, so if the same order "
+                         "is also in the folder as a raw label + invoice it would be counted twice.")
     if own:
         res.notes.append(f"{own} earlier output file(s) of Label Studio were ignored.")

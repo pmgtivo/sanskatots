@@ -1,5 +1,5 @@
 {
-  "_comment": "Product list for the daily report. Every book in tools/pnl_studio/config/catalog.json (plus SKUs approved into product_names.json) is included automatically; use this file for the rest. extra_books: products with no SKUs in any file yet, so they still get a (zero) row. inactive: books to leave out of the report. listed_on: force the platforms a book is sold on (otherwise worked out from the order history), e.g. {\"Some Book\": [\"amazon\", \"meesho\"]}.",
+  "_comment": "Product list for the daily report. Every book in catalog.json (next to this file; plus SKUs approved into product_names.json) is included automatically; use this file for the rest. extra_books: products with no SKUs in any file yet, so they still get a (zero) row. inactive: books to leave out of the report. listed_on: force the platforms a book is sold on (otherwise worked out from the order history), e.g. {\"Some Book\": [\"amazon\", \"meesho\"]}.",
   "extra_books": ["3D Paper Toy Crafts", "A-Z Alphabet Tracing Vocabulary"],
   "inactive": [],
   "listed_on": {}

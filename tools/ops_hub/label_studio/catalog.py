@@ -1,4 +1,4 @@
-"""SKU -> product (book) resolution using the shared pnl_studio catalogue plus our own name list."""
+"""SKU -> product (book) resolution using the catalogue copy in config/catalog.json plus our own name list."""
 
 from __future__ import annotations
 
@@ -11,7 +11,16 @@ from .models import Unit
 
 PACKAGE_DIR = Path(__file__).resolve().parent
 TOOL_DIR = PACKAGE_DIR.parent
-DEFAULT_CATALOG = TOOL_DIR.parent / "pnl_studio" / "config" / "catalog.json"
+OWN_CATALOG = TOOL_DIR / "config" / "catalog.json"                          # travels with this folder
+PNL_CATALOG = TOOL_DIR.parent / "pnl_studio" / "config" / "catalog.json"    # the original, when the whole repo is here
+
+
+def pick_catalog(own: Path = OWN_CATALOG, original: Path = PNL_CATALOG) -> Path:
+    """This folder's own copy of the catalogue; the pnl_studio original only if the copy is missing."""
+    return own if own.is_file() or not original.is_file() else original
+
+
+DEFAULT_CATALOG = pick_catalog()
 DEFAULT_NAMES = TOOL_DIR / "config" / "product_names.json"
 
 MULTI_KEY = "multi"
@@ -19,7 +28,7 @@ UNCLASSIFIED_KEY = "unclassified"
 MULTI_NAME = "Multi-product orders"
 UNCLASSIFIED_NAME = "Unclassified labels"
 
-NAMES_COMMENT = ("Names for SKUs that are not in tools/pnl_studio/config/catalog.json. "
+NAMES_COMMENT = ("Names for SKUs that are not in catalog.json (next to this file). "
                  "Labels of a SKU listed here are grouped under this product name. "
                  "The tool adds entries here after you approve them. Format: SKU -> Product name.")
 

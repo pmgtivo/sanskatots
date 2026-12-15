@@ -34,7 +34,7 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--manifest", action="store_true",
                     help="also write labels_manifest_*.csv (one row per label) and, with --group, labels_summary_*.csv "
                          "(one row per file); off by default - only the PDFs are written")
-    ap.add_argument("--catalog", type=Path, help="SKU -> product catalogue (default: pnl_studio/config/catalog.json)")
+    ap.add_argument("--catalog", type=Path, help="SKU -> product catalogue (default: config/catalog.json in ops_hub)")
     ap.add_argument("--product", action="append", default=[], metavar="SKU=NAME",
                     help="name a SKU that is not in the catalogue, for this run only (repeatable)")
     ap.add_argument("--yes", action="store_true",

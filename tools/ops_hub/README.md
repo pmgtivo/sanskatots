@@ -1,6 +1,7 @@
 # Ops Hub - Label Studio and Daily Orders
 
-Two daily tools that share one product list (`tools/pnl_studio/config/catalog.json`):
+Two daily tools that share one product list (`config/catalog.json`, a copy of `tools/pnl_studio/config/catalog.json`
+kept inside this folder so it can be exported on its own - see [The product catalogue](#the-product-catalogue)):
 
 * **Label Studio** (`tools/ops_hub/labels`) - print-ready 4x6 labels from the raw Amazon / Flipkart / Meesho PDFs.
 * **Daily Orders** (`tools/ops_hub/daily`) - what sold today, how many, in which quantities, and which products
@@ -41,7 +42,7 @@ tool does not recognise is copied unchanged and listed as a warning; a bad page 
 One PDF per product that has labels - across all platforms, so 50 orders of which 20 are Montessori Busy Book gives
 one `Montessori Busy Book - 20 labels - <date>_<time>.pdf` holding exactly those 20 labels.
 
-* The product comes from the label's SKU via the shared catalogue `tools/pnl_studio/config/catalog.json`, so every
+* The product comes from the label's SKU via the catalogue `config/catalog.json`, so every
   SKU of a book (including Amazon's auto-generated ones) lands in the same file.
 * Inside a file: Amazon, then Flipkart, then Meesho, then courier, then the order the labels came in.
 * Products with no labels get no file. A label holding two different products goes to `Multi-product orders`.
@@ -130,6 +131,12 @@ holds orders placed on earlier days. `--by-order-date` counts each label on the 
 order export. If a platform has an order export in the same folder, the export is used and that platform's labels are
 ignored, so nothing is counted twice. Label Studio's own output PDFs are ignored.
 
+**Nothing is dropped silently.** Every page of every label PDF is either counted or reported: a label that is
+recognised but whose SKU cannot be read gets a `WARNING ... NOT counted` line naming the file and page, and a PDF that
+is not a label at all is listed under "Ignored". Amazon labels that your **old Amazon packer tool already finished**
+(an image label with a `QTY n | title [SKU]` line and no invoice page) are counted as Amazon orders; they carry no order
+number, so the same order present twice (raw + finished) would be counted twice - a note says so.
+
 "Month to date" and "last sold" need earlier days. For order exports they come from the file itself. A folder of
 labels only describes one batch, so there they show `n/a` (or are left out) unless you record each day with
 `--history`, which keeps a small `daily_history.csv` that later runs read back. There are **no comparisons** with
@@ -144,6 +151,18 @@ yesterday or the last 7 days.
 | Amazon | Seller Central -> Order Reports -> **All Orders** (`.txt` / `.tsv`) | UTC times are converted to IST. The plain *Order Report* has no status column, so cancellations cannot be seen (a warning says so) |
 
 What you get (a console summary; the files above only if you ask for them):
+
+* **On screen - a WhatsApp-ready message.** Select the output and paste it straight into WhatsApp: a `*bold*` title, the
+  headline (orders, units, units per platform, "9 of 13 products sold"), then a compact table of the products sold
+  (`A` Amazon, `F` Flipkart, `M` Meesho, `Tot`, with a `TOTAL` row) inside a monospace ``` block, then the products
+  that sold nothing as a list. WhatsApp only keeps columns aligned inside a monospace block, and a phone shows about
+  32 characters per line there, so the table is kept under 32 characters: platforms are single letters and long product
+  names are shortened to whole words ("Montessori Busy Book" -> "Montessori Busy"); the full names are in the list
+  below it. Add `--wide` for the full-width bordered tables (orders, qty mix, full platform names) for reading on a
+  desktop. The screen does **not** list the input files and does **not** print the notes - only `ALERT` and `WARNING`
+  lines appear, after the message under "Needs attention (not part of the message)" (for example a label that could not
+  be read, or a SKU that is not in the product list). The notes (which files were read, the label batch / order-date
+  wording, and so on) are kept in the saved report: add `--md`.
 
 * **Every product in the list gets a row - including the ones that sold zero** - with orders, units, cancelled,
   **net units**, qty mix ("7x1, 1x2"), units per platform and its share of the day. Zero-sold
@@ -171,13 +190,9 @@ an internet connection once.
 **1. Install Python.** Download it from python.org, and on the first installer screen tick **"Add python.exe to PATH"**
 (keep "py launcher" ticked too). Open a new Command Prompt and check: `py -3 --version` (or `python --version`).
 
-**2. Get the tool.** Either `git clone https://github.com/pmgtivo/sanskatots.git`, or copy two things and keep this
-layout, because Label Studio reads the product catalogue from the sibling folder:
-
-```
-sanskatots\tools\ops_hub\                         (this folder)
-sanskatots\tools\pnl_studio\config\catalog.json   (the shared SKU -> book catalogue)
-```
+**2. Get the tool.** The `tools\ops_hub` folder is **self-contained**: copy just that one folder to the Windows PC
+(or `git clone https://github.com/pmgtivo/sanskatots.git` and use `tools\ops_hub`). Nothing else from the repo is
+needed - the product catalogue travels inside it as `tools\ops_hub\config\catalog.json`.
 
 **3. One-time setup.** Double-click `setup_windows.bat` (or run `hub.bat setup`). It builds a private Python
 environment in `tools\ops_hub\.venv` (about 75 MB, nothing is installed system-wide), installs PyMuPDF and openpyxl,
@@ -195,7 +210,7 @@ daily.bat  C:\Users\you\Labels --md --csv             :: ... and also save the r
 
 In PowerShell put `.\` in front (`.\labels.bat ...`). To type just `labels ...` from any folder, add
 `...\sanskatots\tools\ops_hub` to your PATH (Start -> "Edit environment variables for your account" -> Path -> New).
-`hub.bat check` re-runs the self-check and `hub.bat tests` runs the automated tests on that machine.
+`hub.bat check` re-runs the self-check on that machine.
 
 Things that behave differently on Windows:
 
@@ -214,11 +229,26 @@ Things that behave differently on Windows:
 | `'python' is not recognized` / `No suitable Python found` | Install Python 3.9+ and tick "Add to PATH", then open a **new** terminal. |
 | Setup stops at "installation failed" | Needs internet (or your proxy). Delete `tools\ops_hub\.venv` and run `setup_windows.bat` again. |
 | Windows SmartScreen blocks the `.bat` | Right-click the file -> Properties -> **Unblock** (files from a downloaded ZIP), or "Run anyway". |
-| Self-check says the catalogue is NOT FOUND | `tools\pnl_studio\config\catalog.json` must sit next to `tools\ops_hub` (or use `--catalog`). |
+| Self-check says the catalogue is NOT FOUND | `config\catalog.json` is missing from the `ops_hub` folder - copy it back from `tools\pnl_studio\config\catalog.json` (or use `--catalog`). |
 | Nothing found in the folder | Labels must be `.pdf` files directly in it (sub-folders are searched too). |
 
 macOS / Linux keep working as before (`tools/ops_hub/labels`, `tools/ops_hub/daily`); `python3 tools/ops_hub/hub.py
 labels <folder>` works there too and is what the `.bat` files call.
+
+## The product catalogue
+
+`config/catalog.json` maps every SKU to its book. It is an **exact copy** of `tools/pnl_studio/config/catalog.json`, kept
+here so the `ops_hub` folder works on its own (for example when exported to another computer). The tools read this
+copy first and use the `pnl_studio` original only if the copy is missing.
+
+* **When you add or change SKUs in `pnl_studio`, copy the file over again** (`cp tools/pnl_studio/config/catalog.json
+  tools/ops_hub/config/catalog.json`, or `copy` on Windows). Until you do, a new SKU just shows up as "new" and the tool
+  asks whether to add it to `config/product_names.json` - nothing breaks. `hub.py check` prints a note when the two
+  files differ.
+* SKUs you approve in the tool are saved to `config/product_names.json`, not into the catalogue, so `pnl_studio` keeps
+  its one cost-per-SKU file.
+* The file also holds each SKU's `cost`, which these tools never read. Remove the `cost` / `note` fields from the copy
+  if you do not want costs on the other computer; only `skus.<SKU>.book` is used.
 
 ## Layout
 
@@ -230,12 +260,11 @@ label_studio/           scan.py (page types, pairing)  extract.py (SKU/qty/order
                         note.py (note text, lint, layout)  doodle.py  learn.py (new SKUs)  catalog.py
                         grouping.py  pipeline.py  cli.py  geometry.py  draw.py  console.py (Windows-safe output)
 daily_orders/           loader.py (exports -> order lines)  analysis.py (quantities, alerts)  render.py  cli.py
-config/                 meesho_note.txt, product_names.json, product_master.json
-tests/                  synthetic PDFs and exports, no customer data
+config/                 meesho_note.txt, product_names.json, product_master.json, catalog.json (copy of pnl_studio's)
 ```
 
-Run the tests: `cd tools/ops_hub && ../../.venv/bin/python -m unittest discover -s tests -t .`
-(on Windows: `hub.bat tests`).
+There is no automated test suite: it was removed on purpose (15 Dec 2026). `hub.py check` is a runtime self-check of the
+installation, not a test of the tool's logic.
 
 ## Not included yet (see REQUIREMENTS.md)
 

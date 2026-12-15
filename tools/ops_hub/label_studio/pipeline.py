@@ -157,8 +157,8 @@ def run(opts: Options, log: Callable[[str], None] = print) -> RunResult:
     except ValueError as exc:
         raise RunError(str(exc)) from exc
     if resolver.catalog_missing:
-        res.warnings.append(f"product catalogue not found: {opts.catalog} - every SKU will look new. Keep the "
-                            "tools\\pnl_studio folder next to tools\\ops_hub (or pass --catalog).")
+        res.warnings.append(f"product catalogue not found: {opts.catalog} - every SKU will look new. Put catalog.json "
+                            "in the config folder of ops_hub (or pass --catalog).")
 
     # ---- inputs
     for p in opts.inputs:

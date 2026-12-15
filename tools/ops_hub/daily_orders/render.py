@@ -3,14 +3,15 @@
 from __future__ import annotations
 
 import csv
+import re
 from datetime import datetime
 from pathlib import Path
-from typing import Dict, List
+from typing import Dict, List, Optional
 
 from label_studio.catalog import _norm
 from label_studio.pipeline import unique_path
 
-from .analysis import BUCKETS, BookRow, Cell, DayReport
+from .analysis import BUCKETS, UNMAPPED, BookRow, Cell, DayReport
 from .loader import PLATFORMS, LoadResult
 
 NO_DATA, NOT_LISTED = "no data", "–"
@@ -170,23 +171,140 @@ def markdown(rep: DayReport, generated: datetime) -> str:
 
 
 # --------------------------------------------------------------------------- console
+def ascii_table(headers: List[str], rows: List[list], left: frozenset = frozenset({0}),
+                footer: Optional[list] = None) -> List[str]:
+    """A bordered table in plain ASCII (+ - |), which also prints correctly in a Windows console.
+    Columns listed in `left` are left-aligned, the rest right-aligned; `footer` is a closing totals row."""
+    body = [[str(c) for c in r] for r in rows]
+    foot = [str(c) for c in footer] if footer else None
+    every = [list(headers)] + body + ([foot] if foot else [])
+    widths = [max(len(r[i]) for r in every) for i in range(len(headers))]
+    rule = "+" + "+".join("-" * (w + 2) for w in widths) + "+"
+
+    def line(cells: List[str]) -> str:
+        return "|" + "|".join(" " + (c.ljust(w) if i in left else c.rjust(w)) + " " for i, (c, w) in enumerate(zip(cells, widths))) + "|"
+
+    out = [rule, line(list(headers)), rule]
+    if body:
+        out += [line(r) for r in body] + [rule]
+    if foot:
+        out += [line(foot), rule]
+    return out
+
+
+WA_NAME_WIDTH = 18   # product-name column; keeps every table line near 31 characters, which fits a phone screen
+
+
+def short_name(name: str, width: int = WA_NAME_WIDTH) -> str:
+    """A product name that fits `width`: drop a trailing 'Book', then keep whole words ('Montessori Busy Book'
+    -> 'Montessori Busy', 'Self-Adhesive Hook and Loop Velcro Dots' -> 'Self-Adhesive Hook')."""
+    if len(name) <= width:
+        return name
+    trimmed = re.sub(r"\s+Book$", "", name)
+    if len(trimmed) <= width:
+        return trimmed
+    out = ""
+    for word in trimmed.split():
+        candidate = f"{out} {word}".strip()
+        if len(candidate) > width:
+            break
+        out = candidate
+    return out or trimmed[:width]
+
+
+def short_names(names: List[str], width: int = WA_NAME_WIDTH) -> Dict[str, str]:
+    """Short names for a whole table; products that would look alike get a ' #2', ' #3' suffix so rows stay apart."""
+    seen: Dict[str, int] = {}
+    out: Dict[str, str] = {}
+    for name in names:
+        short = short_name(name, width)
+        seen[short] = seen.get(short, 0) + 1
+        out[name] = short if seen[short] == 1 else f"{short[:width - 3].rstrip()} #{seen[short]}"
+    return out
+
+
+def whatsapp(rep: DayReport) -> str:
+    """The day as a WhatsApp message: *bold* title, then the table inside a ``` monospace block.
+
+    WhatsApp shows normal text in a proportional font, so a table only stays aligned inside the monospace block,
+    and a phone shows about 32 characters per line there - hence the single-letter platform columns and the
+    shortened product names (the full names are listed outside the block)."""
+    t = rep.totals
+    sold, zero = rep.sold_books, rep.zero_books
+    lines = ["*SanskaTots - Daily Sales*", f"{rep.day:%a %d %b %Y}", ""]
+    lines.append(f"*{t.orders} orders | {t.net} units*")
+    per = []
+    for p in PLATFORMS:
+        st = rep.platforms[p]
+        per.append(f"{p.capitalize()} no data" if st.state == "no_data" else
+                   f"{p.capitalize()} {rep.platform_totals[p].net}" + (" (partial)" if st.state == "partial" else ""))
+    lines.append(" | ".join(per))
+    lines.append(f"{len(sold)} of {len(sold) + len(zero)} products sold"
+                 + (f", {len(rep.unmapped)} new SKU(s)" if rep.unmapped else ""))
+    if t.cancelled:
+        lines.append(f"Cancelled {rep.orders_cancelled} order(s) / {t.cancelled} unit(s)")
+    lines.append("")
+
+    def cell(book: BookRow, p: str) -> str:
+        text = plat_text(rep, book, p)
+        return "n/d" if text == NO_DATA else ("-" if text == NOT_LISTED else text)
+
+    names = short_names([b.name for b in sold])
+    rows = [[names[b.name]] + [cell(b, p) for p in PLATFORMS] + [str(b.total.net)] for b in sold]
+    rows += [[f"{r.name[len(UNMAPPED):]} (new)"[:WA_NAME_WIDTH]] + [cell(r, p) for p in PLATFORMS] + [str(r.total.net)]
+             for r in rep.unmapped]
+    total = ["TOTAL"] + ["n/d" if rep.platforms[p].state == "no_data" else str(rep.platform_totals[p].net)
+                         for p in PLATFORMS] + [str(t.net)]
+    head = ["Product"] + [p[0].upper() for p in PLATFORMS] + ["Tot"]
+    if rows:
+        everything = [head] + rows + [total]
+        widths = [max(len(r[i]) for r in everything) for i in range(len(head))]
+        widths[1:-1] = [max(w, 2) for w in widths[1:-1]]      # even platform columns
+        widths[-1] = max(widths[-1], 3)
+
+        def line(r: List[str]) -> str:
+            return " ".join(r[0].ljust(widths[0]) if i == 0 else r[i].rjust(widths[i]) for i in range(len(r)))
+
+        rule = "-" * len(line(head))
+        lines += ["```", line(head), rule] + [line(r) for r in rows] + [rule, line(total), "```"]
+        legend = ", ".join(f"{p[0].upper()} = {p.capitalize()}" for p in PLATFORMS)
+        lines.append(legend + (", n/d = no data" if any(rep.platforms[p].state == "no_data" for p in PLATFORMS) else ""))
+        if rep.unmapped:
+            lines.append("(new) = SKU not in the product list yet")
+    else:
+        lines.append("Nothing sold today.")
+
+    if zero:
+        stopped = stopped_names(rep)
+        lines += ["", f"*Sold nothing today ({len(zero)})*"]
+        lines += [f"- {b.name}" + (" (stopped selling)" if b.name in stopped else "") for b in zero]
+    return "\n".join(lines)
+
+
 def console(rep: DayReport) -> str:
     out = ["", f"Daily sales quantities - {rep.day:%a %d %b %Y}", "=" * 60] + headline_lines(rep) + [""]
-    width = max([len(b.name) for b in rep.books] + [7]) + 2
-    out.append(f"{'Product'.ljust(width)}{'Orders':>7}{'Net':>6}  {'Qty mix':<12}" +
-               "".join(f"{p.capitalize():>10}" for p in PLATFORMS))
-    for b in rep.sold_books:
-        out.append(f"{b.name.ljust(width)}{b.total.orders:>7}{b.total.net:>6}  {mix_text(b.total):<12}" +
-                   "".join(f"{plat_text(rep, b, p):>10}" for p in PLATFORMS))
+    head = ["Product", "Orders", "Net", "Qty mix"] + [p.capitalize() for p in PLATFORMS]
+    rows = [[b.name, b.total.orders, b.total.net, mix_text(b.total)] + [plat_text(rep, b, p) for p in PLATFORMS]
+            for b in rep.sold_books]
+    rows += [[f"{r.name[len(UNMAPPED):]} (not in product list)", r.total.orders, r.total.net, mix_text(r.total)]
+             + [plat_text(rep, r, p) for p in PLATFORMS] for r in rep.unmapped]
+    footer = ["TOTAL", rep.totals.orders, rep.totals.net, mix_text(rep.totals)] \
+        + [NO_DATA if rep.platforms[p].state == "no_data" else rep.platform_totals[p].net for p in PLATFORMS]
+    out += ascii_table(head, rows, left=frozenset({0, 3}), footer=footer)
+
     if rep.zero_books:
-        out.append("-- sold nothing today " + "-" * 38)
         stopped = stopped_names(rep)
+        flagged = any(b.name in stopped for b in rep.zero_books)
+        head = ["Sold nothing today"] + (["Last sold"] if rep.has_earlier else []) + (["Flag"] if flagged else [])
+        zero_rows = []
         for b in rep.zero_books:
-            last = f"last sold {b.last_sold}" if b.last_sold else ("never sold" if rep.has_earlier else "")
-            flag = "   <-- STOPPED SELLING" if b.name in stopped else ""
-            out.append(f"{b.name.ljust(width)}{0:>7}{0:>6}  {last}{flag}")
-    for r in rep.unmapped:
-        out.append(f"{r.name.ljust(width)}{r.total.orders:>7}{r.total.net:>6}  (not in the product list)")
+            row = [b.name]
+            if rep.has_earlier:
+                row.append(str(b.last_sold) if b.last_sold else "never")
+            if flagged:
+                row.append("STOPPED SELLING" if b.name in stopped else "")
+            zero_rows.append(row)
+        out += [""] + ascii_table(head, zero_rows, left=frozenset(range(len(head))))
     return "\n".join(out)
 
 

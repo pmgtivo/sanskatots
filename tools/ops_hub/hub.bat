@@ -1,5 +1,5 @@
 @echo off
-rem Ops Hub for Windows. Usage: hub.bat setup, hub.bat check, hub.bat tests, hub.bat labels FOLDER, hub.bat daily FOLDER
+rem Ops Hub for Windows. Usage: hub.bat setup, hub.bat check, hub.bat labels FOLDER, hub.bat daily FOLDER
 setlocal
 set "PYCMD=python"
 where py >nul 2>nul

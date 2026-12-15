@@ -2,7 +2,6 @@
 
     python hub.py setup                 create the private .venv and install the dependencies (first time only)
     python hub.py check                 verify that this computer can run the tools
-    python hub.py tests                 run the automated tests
     python hub.py labels <folder> ...   Label Studio  (print-ready 4x6 labels)
     python hub.py daily  <folder> ...   Daily Orders  (what sold today)
 
@@ -22,7 +21,7 @@ ROOT = Path(__file__).resolve().parent
 VENV = ROOT / ".venv"
 REQUIREMENTS = ROOT / "requirements.txt"
 MIN_PYTHON = (3, 9)
-COMMANDS = ("labels", "daily", "setup", "check", "tests")
+COMMANDS = ("labels", "daily", "setup", "check")
 USAGE = __doc__
 
 
@@ -100,11 +99,14 @@ def check() -> int:
     except Exception as exc:
         show(False, f"openpyxl is missing ({exc}) - run setup again")
 
-    from label_studio.catalog import DEFAULT_CATALOG, ProductResolver
+    from label_studio.catalog import DEFAULT_CATALOG, OWN_CATALOG, PNL_CATALOG, ProductResolver
     resolver = ProductResolver()
     show(not resolver.catalog_missing,
          f"product catalogue {DEFAULT_CATALOG}" if not resolver.catalog_missing else
-         f"product catalogue NOT FOUND at {DEFAULT_CATALOG} - keep tools\\pnl_studio next to tools\\ops_hub")
+         f"product catalogue NOT FOUND at {DEFAULT_CATALOG} - put catalog.json in the config folder of ops_hub")
+    if OWN_CATALOG.is_file() and PNL_CATALOG.is_file() and OWN_CATALOG.read_bytes() != PNL_CATALOG.read_bytes():
+        print("  [NOTE] config/catalog.json differs from tools/pnl_studio/config/catalog.json - if you changed SKUs "
+              "there, copy the file over again")
     try:
         from label_studio.note import check as lint_note, load_note
         lint_note(load_note(None))
@@ -130,12 +132,6 @@ def check() -> int:
     return 0 if not problems else 1
 
 
-def run_tests() -> int:
-    import unittest
-    suite = unittest.defaultTestLoader.discover(str(ROOT / "tests"), top_level_dir=str(ROOT))
-    return 0 if unittest.TextTestRunner(verbosity=1).run(suite).wasSuccessful() else 1
-
-
 def run_in_env(cmd: str, rest: List[str]) -> int:
     from label_studio.console import make_safe
     make_safe()
@@ -144,8 +140,6 @@ def run_in_env(cmd: str, rest: List[str]) -> int:
         if cmd == "setup" and code == 0:
             print("\nSetup finished. Next:  labels.bat <your Labels folder>   or   daily.bat <your Labels folder>")
         return code
-    if cmd == "tests":
-        return run_tests()
     if cmd == "labels":
         from label_studio.cli import main as tool
     else:

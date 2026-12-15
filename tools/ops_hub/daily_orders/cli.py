@@ -17,7 +17,7 @@ from label_studio.pipeline import RunError
 from .analysis import DEFAULT_MASTER, analyse, load_master_config
 from .history import read_history
 from .loader import load
-from .render import console, write_outputs
+from .render import console, whatsapp, write_outputs
 
 
 def parse_day(text: str) -> date:
@@ -61,6 +61,8 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--yes", action="store_true", help="approve every suggested new product without asking (saved to config)")
     ap.add_argument("--no-prompt", action="store_true", help="never ask about new SKUs")
     ap.add_argument("--no-recursive", action="store_true", help="do not look into sub-folders")
+    ap.add_argument("--wide", action="store_true",
+                    help="print the full-width bordered tables (qty mix, orders) instead of the compact WhatsApp message")
     return ap
 
 
@@ -79,11 +81,6 @@ def main(argv: Optional[List[str]] = None) -> int:
               "label PDF was recognised in the input."
               + (f"\n  Not recognised: {', '.join(loaded.ignored[:8])}" if loaded.ignored else ""), file=sys.stderr)
         return 2
-    for p, cov in loaded.coverage.items():
-        if cov.files:
-            what = "label(s)" if cov.labels else "lines"
-            print(f"  {p.capitalize():<9} {', '.join(cov.files)}  ({cov.rows} {what}"
-                  + ("" if cov.labels and cov.batch else f", {cov.first_day} to {cov.last_day}") + ")")
 
     try:
         resolver = ProductResolver(args.catalog, args.names, args.product)
@@ -91,8 +88,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2
     if resolver.catalog_missing:
-        print(f"WARNING: product catalogue not found: {args.catalog} - every SKU will look new. Keep the "
-              "tools\\pnl_studio folder next to tools\\ops_hub (or pass --catalog).", file=sys.stderr)
+        print(f"WARNING: product catalogue not found: {args.catalog} - every SKU will look new. Put catalog.json in "
+              "the config folder of ops_hub (or pass --catalog).", file=sys.stderr)
 
     # new SKUs in the last 30 days: suggest, ask, and only then save
     recent = [Unit(ln.platform, Path(ln.source), 0, items=[Item(ln.sku, ln.title, ln.qty)])
@@ -105,15 +102,15 @@ def main(argv: Optional[List[str]] = None) -> int:
     out_dir = (args.output_dir or (args.orders_dir[0] if args.orders_dir[0].is_dir() else args.orders_dir[0].parent)).resolve()
     history = read_history(out_dir / "daily_history.csv", day)
     rep = analyse(loaded, resolver, day, load_master_config(args.master), history)
-    print(console(rep))
-    if rep.alerts or rep.warnings or rep.notes:
+    print(console(rep) if args.wide else whatsapp(rep))
+    if rep.alerts or rep.warnings:     # the notes stay in the saved report (--md); the screen shows what needs action
         print("")
+        if not args.wide:
+            print("Needs attention (not part of the message):")
         for a in rep.alerts:
             print(f"  ALERT: {a}")
         for w in rep.warnings:
             print(f"  WARNING: {w}")
-        for n in rep.notes:
-            print(f"  NOTE: {n}")
 
     if args.output_dir and not (args.md or args.csv or args.history):
         print("! -o has no effect unless --md, --csv or --history is given (nothing is saved by default)", file=sys.stderr)

@@ -2,8 +2,8 @@
 
 | | |
 | --- | --- |
-| Status | Draft v0.7 — **Label Studio and the core of the Daily Order Analysis are implemented** (see §14 and the README); the remaining items are listed there |
-| Changes | **v0.2:** Daily Order Analysis is quantities only (what sold, how many, including products that sold zero); all profit, cost, fee and ad logic removed. **v0.3:** the thank-you note is Meesho-only and its main purpose is an honest review request; compliance rules allow a neutral request and block incentives, rating dictation, gating and off-Meesho routing. **v0.4:** per-platform input/output contract made explicit; new optional **group by product → one PDF per product**. **v0.5:** **every output label is 4x6**; the Meesho label is **never trimmed or restyled** (a 4x6 label is kept exactly, an A4 sheet is scaled whole so the invoice and product name stay) and the note goes **only into the empty space below**; the note is **English only** and carries a **folded-hands (namaskara) doodle**; the tool **notices new SKUs/products, asks for approval and saves them to config**. **v0.6:** every generated file carries the run's **date and time**; the daily report has **no comparisons** (no yesterday / last-week / 7-day / 30-day figures, no sharp-drop alert); **no side files by default** - the daily report is printed only, and the markdown, CSVs, history and label manifests are opt-in flags. **v0.7:** runs on **Windows** as well as macOS (`labels.bat`, `daily.bat`, `setup_windows.bat`, cross-platform `hub.py` with a private `.venv`; Windows-safe file names, path-length and locked-file handling); PyMuPDF is pinned to 1.x. |
+| Status | Draft v0.8 — **Label Studio and the core of the Daily Order Analysis are implemented** (see §14 and the README); the remaining items are listed there |
+| Changes | **v0.2:** Daily Order Analysis is quantities only (what sold, how many, including products that sold zero); all profit, cost, fee and ad logic removed. **v0.3:** the thank-you note is Meesho-only and its main purpose is an honest review request; compliance rules allow a neutral request and block incentives, rating dictation, gating and off-Meesho routing. **v0.4:** per-platform input/output contract made explicit; new optional **group by product → one PDF per product**. **v0.5:** **every output label is 4x6**; the Meesho label is **never trimmed or restyled** (a 4x6 label is kept exactly, an A4 sheet is scaled whole so the invoice and product name stay) and the note goes **only into the empty space below**; the note is **English only** and carries a **folded-hands (namaskara) doodle**; the tool **notices new SKUs/products, asks for approval and saves them to config**. **v0.6:** every generated file carries the run's **date and time**; the daily report has **no comparisons** (no yesterday / last-week / 7-day / 30-day figures, no sharp-drop alert); **no side files by default** - the daily report is printed only, and the markdown, CSVs, history and label manifests are opt-in flags. **v0.7:** runs on **Windows** as well as macOS (`labels.bat`, `daily.bat`, `setup_windows.bat`, cross-platform `hub.py` with a private `.venv`; Windows-safe file names, path-length and locked-file handling); PyMuPDF is pinned to 1.x. **v0.8:** `ops_hub` carries its own copy of the SKU catalogue (`config/catalog.json`), so the folder can be exported by itself. |
 | Date | 14 Dec 2026 |
 | Owner | Prashanth (Deethya Enterprises / SanskaTots) |
 | Replaces / absorbs | `shipping_label_cropper`, `amazon_label_packer`, `myOrdersNotPickedUpTool`, the daily part of `order_command_center` |
@@ -69,7 +69,7 @@ Volume today (Nov-2026): Meesho 439 orders (≈14.6/day), Amazon 135 (≈4.5/day
 
 - G1. One drop-and-go label workflow for all three platforms: every label out as 4x6, a static thank-you and review note on Meesho labels, and an optional **one PDF per product** mode.
 - G2. A reliable end-of-day **quantity report**: for every active product in the catalogue — including those that sold zero — orders, units and quantity mix, by platform.
-- G3. One product/SKU catalogue shared by labels, daily analysis and `pnl_studio`.
+- G3. One product/SKU catalogue shared by labels, daily analysis and `pnl_studio` (a copy travels with `ops_hub`, CM-3).
 - G4. Daily counts that reconcile to the platforms' own order counts, with nothing silently dropped.
 
 **Non-goals (v1)**: profit, cost, fee, ad or revenue calculations in the daily analysis (they stay in `pnl_studio`, monthly); thank-you/review notes on Amazon or Flipkart labels; incentivised, rating-dictating or filtered ("gated") review requests; creating labels/AWBs or booking pickups (platforms do this); GST filing; multi-user, cloud sync or accounts; scraping seller panels with credentials.
@@ -115,7 +115,7 @@ Priority: **M** = must (v1), **S** = should (v1 if cheap, else v1.1), **C** = co
 | --- | --- | --- |
 | CM-1 | M | Single local app launched by one command/alias (like `pnl`), binding to `127.0.0.1`, opening the browser. No internet calls at runtime. |
 | CM-2 | M | Drag-and-drop **and** folder intake for PDFs, `.csv`, `.xlsx`, `.txt`. File type and platform are detected by **content**, not file name or folder (same principle as `pnl_studio`). |
-| CM-3 | M | **One catalogue** = `tools/pnl_studio/config/catalog.json` (extended, see §7.3). No second copy anywhere. |
+| CM-3 | M | **One catalogue**: `tools/pnl_studio/config/catalog.json` is the original; **v0.8:** `tools/ops_hub/config/catalog.json` is an exact copy so the `ops_hub` folder can be exported on its own. The tools read the copy first and the original only if the copy is missing; `hub.py check` flags when the two differ. Approved new SKUs go to `config/product_names.json`, never into either catalogue. |
 | CM-4 | M | **New-SKU / new-product approval (smart learning).** The tool notices any SKU that is in neither the catalogue nor the saved names, **suggests** a product (an existing one when the label title clearly names it, otherwise a tidy name derived from the title), and **asks for approval before saving anything**: yes / edit the name / map to an existing product / not now / stop asking. Approved SKUs are written to the tool's config (`config/product_names.json`) and never asked again; the shared `pnl_studio` catalogue is not modified (it needs a cost per SKU). Without a terminal it only warns; `--yes` accepts the suggestions and `--product SKU=Name` names one for a single run. |
 | CM-5 | M | Re-processing the same file is **idempotent**: lines are updated, not duplicated (dedupe by platform order-item ID; files by hash). |
 | CM-6 | M | Every run writes outputs into a dated folder and never overwrites an existing file without confirmation. Suggested layout: `Operations/<YYYY-MM-DD>/{Labels,Reports,Inputs}/`. |
@@ -367,7 +367,7 @@ Append-only daily snapshot (DA-45): `day, platform, book, sku, orders, ordered_u
 | NF-5 | M | **Explainability:** every quantity in the report can be traced to order lines (click-through or exported CSV). |
 | NF-6 | M | **Resilience:** a bad page/file never aborts the run; it is skipped, listed, and the rest completes. |
 | NF-7 | M | **Compatibility:** **macOS and Windows 10/11** (Linux works too); Python 3.9+ (the repo's `.venv` is 3.9.6; a fresh install of PyMuPDF 1.x on 3.14 was also tested); only two dependencies, `pymupdf>=1.24.3,<2` and `openpyxl`, installed into a private `.venv` by `hub.py` / `setup_windows.bat`. On Windows file names follow Windows rules (illegal characters, device names, 260-character path limit), the console never crashes on a character it cannot show, and a locked file gives a plain-language message. |
-| NF-8 | S | **Tests:** anonymised fixture PDFs per platform and format (Meesho 4x6 and the 3-courier A4 set, Amazon pairs incl. a multi-item order, Flipkart A4 label + invoice, a Delhivery card) plus golden-file checks; a mixed-platform fixture for group-by-product (several books, one multi-product order, one unmapped SKU); fixture order exports with a zero-sold product, a cancelled line and a missing platform. |
+| NF-8 | — | **Tests: dropped by decision (15 Dec 2026).** No automated test suite is kept or maintained for the tool; it is checked by running it on real labels and exports and by `hub.py check` (a runtime self-check of the installation). |
 | NF-9 | S | **Usability:** no command-line knowledge needed for the daily flow; errors written in plain language with the next step. |
 | NF-10 | S | **Documentation:** README with the daily routine, where to download each file, and a "when a platform changes its label or export" guide. |
 
@@ -450,7 +450,7 @@ Phases 1 and 2 are independent and can be swapped or built together; Phase 2 is 
 | Zero-sold products silently missing because the catalogue is incomplete | Report built from the product master (DA-5), `active` flag, new-product flow (CM-4, AD-4), "added to master today" note. |
 | Ordered units mistaken for delivered units | Labelled "ordered/net", cancelled shown, "as of" stamp, documented gap vs `pnl_studio` (F9, §9). |
 | Amazon export without status hides cancellations | Use the All Orders report (F10); DA-4 states when cancellations are unavailable. |
-| Platform changes label/export layout | Confidence scoring, layout-drift guard (LB-15), fixtures (NF-8), pass-through on doubt. |
+| Platform changes label/export layout | Confidence scoring, layout-drift guard (LB-15), pass-through on doubt, and a warning for any label that cannot be read. |
 | Note breaks marketplace rules, is read as review manipulation, or hides a barcode | Compliance lint that blocks incentives, rating dictation, gating and off-Meesho routing (TY-6), no sentiment-based selection (TY-9), never over label content (TY-5), barcode check (LB-10); verify rules in the Supplier Panel. |
 | A review request brings more low-star reviews on weak products, hurting Meesho visibility (F11) | Ask everyone, never filter (TY-9); watch ratings per book (TY-15); fix product problems rather than steer who reviews. |
 | Scaling a label to make room for text (LB-17) hurts barcode scanning | Scale floor 85%, vector kept, barcode integrity check (LB-10) on the first page of each platform per run; flag instead of shrinking further. |
@@ -486,9 +486,9 @@ Assumptions already made: single user on macOS; ~23 orders/day today, designed f
 
 ---
 
-## 14. Implementation status (v0.7)
+## 14. Implementation status (v0.8)
 
-Built and tested (83 automated tests on synthetic data; also run on your real labels and the real November order exports). **Windows:** the Windows-specific rules are unit-tested on macOS and the launcher path (private `.venv`, install, self-check, both tools) was run end to end on macOS, but the `.bat` files have not yet been run on a real Windows PC - run `hub.bat check` and `hub.bat tests` there first (README, "Windows"):
+Built and checked by running on your real labels and the real November order exports; **there is no automated test suite (removed on purpose, 15 Dec 2026)**. **Fixed 15 Dec 2026:** the Flipkart label reader found the product row through PyMuPDF's internal text-block numbers, so labels whose row landed in a different block than the SKU header (e.g. *Animals Busy Book*) read as "no items" and were dropped from the daily report without a warning; it now reads the table by position, a recognised label with no readable SKU is reported as `NOT counted`, and old-packer Amazon labels are counted. **Also 15 Dec 2026:** the daily screen output is a compact WhatsApp message (a `*bold*` title and a narrow table inside a ``` monospace block; `--wide` gives the full bordered tables), with no file list and no notes on screen. **Windows:** the launcher path (private `.venv`, install, self-check, both tools) was run end to end on macOS, but the `.bat` files have not yet been run on a real Windows PC - run `hub.bat check` there first (README, "Windows"):
 
 | Area | Done | Not done yet |
 | --- | --- | --- |
@@ -501,4 +501,4 @@ Built and tested (83 automated tests on synthetic data; also run on your real la
 Deliberate differences from the text above: output goes into the folder you pass (or `-o`) rather than a dated
 `Operations/` tree; **nothing but the PDFs (labels) or the on-screen report (daily) is written unless a flag asks for it**;
 every file name carries the run's date and time, so nothing is overwritten; the product list lives
-in `config/product_master.json` rather than a `books` section in the shared `catalog.json`, so `pnl_studio` is not touched.
+in `config/product_master.json` rather than a `books` section in the shared `catalog.json`, so `pnl_studio` is not touched; `ops_hub/config/catalog.json` is a copy of the `pnl_studio` catalogue (re-copy it after SKU changes there).

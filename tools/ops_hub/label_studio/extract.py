@@ -133,10 +133,13 @@ def extract_flipkart(page: fitz.Page) -> Tuple[str, str, str, List[Item]]:
     sku_hdr = next((w for w in words if w[4] == "SKU"), None)
     qty_hdr = next((w for w in words if w[4] == "QTY" and sku_hdr and abs(w[1] - sku_hdr[1]) < 4), None)
     if sku_hdr and qty_hdr:
-        block = [w for w in words if w[5] == sku_hdr[5] and w[1] > sku_hdr[3] - 1]
-        for r in _rows(block):
+        # Walk the table top to bottom by position. PyMuPDF's text-block numbers must not be relied on: the
+        # header and the product row are sometimes split into different blocks (e.g. an 'Animals ...' title),
+        # which used to make the whole label read as having no items.
+        block = None   # block of the item being read: its wrapped description lines stay in it
+        for r in _rows([w for w in words if w[1] > sku_hdr[3] - 1]):
             first = r[0]
-            if first[4].isdigit() and first[0] < sku_hdr[0] - 10:
+            if first[4].isdigit() and first[0] < sku_hdr[0] - 10 and any(w[4] == "|" for w in r):
                 body = r[1:]
                 qty = 1
                 if body and body[-1][4].isdigit() and body[-1][0] >= qty_hdr[0] - 15:
@@ -145,10 +148,27 @@ def extract_flipkart(page: fitz.Page) -> Tuple[str, str, str, List[Item]]:
                 joined = " ".join(w[4] for w in body)
                 sku, _, title = joined.partition("|")
                 items.append(Item(sku=clean(sku), title=clean(title), qty=qty))
-            elif items:  # wrapped description of the previous item
+                block = first[5]
+            elif items and first[5] == block:  # wrapped description of the previous item
                 tail = [w for w in r if not (w[4].isdigit() and w[0] >= qty_hdr[0] - 15)]
                 items[-1].title = clean(items[-1].title + " " + " ".join(w[4] for w in tail))
+            else:
+                break  # the table has ended; what follows (invoice lines, footers) is not an item
     return order_id, find_courier(text), _pay_mode(text), items
+
+
+PREPACKED_RE = re.compile(r"^QTY\s+(\d+)\s*\|\s*(.*?)\s*(?:\[([^\]]+)\])?\s*$")
+
+
+def extract_prepacked_amazon(page: fitz.Page) -> List[Item]:
+    """Items from an Amazon label the old packer tool already finished: an image label with one
+    'QTY n  |  title  [SKU]' line per item and no invoice page (so no order number either)."""
+    items: List[Item] = []
+    for line in page.get_text().splitlines():
+        m = PREPACKED_RE.match(clean(line))
+        if m and m.group(3):
+            items.append(Item(sku=clean(m.group(3)), title=clean(m.group(2)), qty=int(m.group(1))))
+    return items
 
 
 # --------------------------------------------------------------------------- Amazon
