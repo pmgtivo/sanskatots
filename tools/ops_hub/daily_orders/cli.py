@@ -11,7 +11,7 @@ from typing import List, Optional
 from label_studio.catalog import DEFAULT_CATALOG, DEFAULT_NAMES, ProductResolver
 from label_studio.console import friendly
 from label_studio.learn import find_new, review_new
-from label_studio.models import Item, Unit
+from label_studio.models import NO_SKU, Item, Unit
 from label_studio.pipeline import RunError
 
 from .analysis import DEFAULT_MASTER, analyse, load_master_config
@@ -93,7 +93,7 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     # new SKUs in the last 30 days: suggest, ask, and only then save
     recent = [Unit(ln.platform, Path(ln.source), 0, items=[Item(ln.sku, ln.title, ln.qty)])
-              for ln in loaded.lines if ln.sku and day - timedelta(days=30) <= ln.day <= day]
+              for ln in loaded.lines if ln.sku and ln.sku != NO_SKU and day - timedelta(days=30) <= ln.day <= day]
     new = find_new(recent, resolver)
     ask = input if (sys.stdin.isatty() and not args.no_prompt) else None
     if new and (ask or args.yes):

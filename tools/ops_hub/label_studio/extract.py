@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import re
 from datetime import date
 from typing import List, Optional, Tuple
@@ -9,7 +10,7 @@ from typing import List, Optional, Tuple
 import pymupdf as fitz  # PyMuPDF
 
 from .geometry import tax_invoice_y
-from .models import Item
+from .models import NO_SKU, Item
 
 COURIERS = (
     ("xpress bees", "Xpress Bees"), ("xpressbees", "Xpress Bees"), ("delhivery", "Delhivery"),
@@ -169,6 +170,96 @@ def extract_prepacked_amazon(page: fitz.Page) -> List[Item]:
         if m and m.group(3):
             items.append(Item(sku=clean(m.group(3)), title=clean(m.group(2)), qty=int(m.group(1))))
     return items
+
+
+SELLER_QTY_RE = re.compile(r"\((\d+)\)\s*$")
+AMOUNT_RE = re.compile(r"^\d[\d,]*(?:\.\d+)?$")
+ITEM_HEADER_RE = re.compile(r"^(product|products|item|items|description)$", re.I)
+QTY_HEADER_RE = re.compile(r"^(qty|quantity)$", re.I)
+TABLE_END_RE = re.compile(r"^(total|sub|grand|amount|payment|cod|weight|dimensions?)\b", re.I)
+
+
+def platform_from_text(text: str) -> Tuple[str, str]:
+    """(platform, order id) from the order number printed on a label: an Amazon number (406-9030109-2492316), a
+    Flipkart 'OD...' id or a Meesho sub-order id. ('', '') when none is there, or when the label shows more than one."""
+    found = {}
+    for platform, pattern in (("amazon", re.compile(r"\b\d{3}-\d{7}-\d{7}\b")), ("flipkart", FLIPKART_ORDER_RE),
+                              ("meesho", re.compile(r"\b\d{15,}_\d+\b"))):
+        ids = sorted(set(pattern.findall(text)))
+        if ids:
+            found[platform] = ids
+    if len(found) != 1:
+        return "", ""
+    (platform, ids), = found.items()
+    return platform, ids[0] if len(ids) == 1 else ""
+
+
+def extract_seller_label(page: fitz.Page) -> Tuple[bool, List[Item], str, str]:
+    """(recognised, items, platform, order id) for a courier label (Delhivery, Shadowfax, ...) that has no SKU,
+    only a product title and a quantity, and prints the marketplace order number somewhere on it.
+
+    Two layouts are read: a 'Product(Qty) | Price | Total' table whose title ends with the quantity in brackets
+    ('... Nagarathna R(1)'), and a table with an item/product column next to a Qty / Quantity column. Only a single
+    product row is read; with several rows the title cannot be split safely, so the label is reported as
+    unreadable instead of being guessed. Nothing here looks at the file name."""
+    text = page.get_text()
+    if not re.search(r"Ship\s*To", text, re.I):
+        return False, [], "", ""
+    platform, order_id = platform_from_text(text)
+    words = page.get_text("words")
+    rows = _rows(words)
+
+    def done(item: Optional[Item]) -> Tuple[bool, List[Item], str, str]:
+        return True, [item] if item else [], platform, order_id
+
+    # layout 1: 'Product(Qty)  Price  Total'
+    hdr = next((w for w in words if w[4] == "Product(Qty)"), None)
+    if hdr:
+        price_hdr = next((w for w in words if w[4] == "Price" and abs(w[1] - hdr[1]) < 4), None)
+        total = next((r for r in rows if r[0][4] == "Total" and r[0][1] > hdr[1] + 4), None)
+        if not (price_hdr and total):
+            return done(None)
+        body = [w for w in words if hdr[1] + 6 < w[1] < total[0][1] - 1]
+        price_rows = [r for r in _rows([w for w in body if w[0] >= price_hdr[0] - 6])
+                      if any(AMOUNT_RE.match(w[4]) for w in r)]
+        title = clean(" ".join(w[4] for r in _rows([w for w in body if w[0] < price_hdr[0] - 6]) for w in r))
+        m = SELLER_QTY_RE.search(title)
+        if len(price_rows) != 1 or not m:
+            return done(None)
+        return done(Item(sku=NO_SKU, title=clean(title[: m.start()]), qty=int(m.group(1))))
+
+    # layout 2: an item / product column beside a Qty column
+    header = next((r for r in rows if any(ITEM_HEADER_RE.match(w[4]) for w in r)
+                   and any(QTY_HEADER_RE.match(w[4]) for w in r)), None)
+    if not header:
+        return False, [], "", ""
+    qty_x = next(w[0] for w in header if QTY_HEADER_RE.match(w[4]))
+    body_rows = []
+    for r in rows:
+        if r[0][1] <= header[0][1] + 2:
+            continue
+        if TABLE_END_RE.match(r[0][4]):
+            break
+        body_rows.append(r)
+    qty_rows = [r for r in body_rows if any(w[4].isdigit() and abs(w[0] - qty_x) <= 25 for w in r)]
+    if len(qty_rows) != 1:
+        return done(None)
+    qty = int(next(w[4] for w in qty_rows[0] if w[4].isdigit() and abs(w[0] - qty_x) <= 25))
+    title = clean(" ".join(w[4] for r in body_rows for w in r if w[0] < qty_x - 3))
+    return done(Item(sku=NO_SKU, title=title, qty=qty) if title else None)
+
+
+def label_fingerprint(page: fitz.Page) -> str:
+    """A short hash of a label page's pictures and text, so the same label in two files is recognised as one
+    order. Only the hash is kept - nothing readable from the label is stored."""
+    digest = hashlib.sha1()
+    try:
+        for image in page.get_images(full=True):
+            digest.update(page.parent.extract_image(image[0])["image"])
+    except Exception:
+        pass
+    digest.update(page.get_text().encode("utf-8"))
+    return digest.hexdigest()[:20]
 
 
 # --------------------------------------------------------------------------- Amazon

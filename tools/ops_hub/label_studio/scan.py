@@ -31,9 +31,7 @@ def classify_page(page: fitz.Page) -> str:
 
 
 def is_own_output(path: Path) -> bool:
-    """True for PDFs written by this tool (they carry our marker) or the old Amazon tool."""
-    if path.name.startswith("amazon_merged_"):
-        return True
+    """True for PDFs written by Label Studio: they carry its marker in the PDF metadata (not in the file name)."""
     try:
         with fitz.open(path) as doc:
             return MARKER in (doc.metadata or {}).get("keywords", "")

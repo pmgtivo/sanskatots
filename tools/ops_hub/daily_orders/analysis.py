@@ -13,7 +13,9 @@ from datetime import date, timedelta
 from pathlib import Path
 from typing import Dict, List, Optional, Set, Tuple
 
-from label_studio.catalog import ProductResolver, _norm
+from label_studio.catalog import ProductResolver, _norm, derive_name
+from label_studio.learn import match_existing
+from label_studio.models import NO_SKU
 
 from .loader import KNOWN_STATUS, PLATFORMS, LoadResult, OrderLine
 
@@ -102,6 +104,7 @@ class DayReport:
     lines_read: int
     units_read: int
     units_counted: int
+    not_counted: int = 0   # labels / files that could not be counted (see the 'NOT COUNTED' warnings)
 
     @property
     def sold_books(self) -> List[BookRow]:
@@ -159,12 +162,16 @@ def analyse(load: LoadResult, resolver: ProductResolver, day: date,
     past = [h for h in (history or []) if h.day < day and (h.platform, h.day) not in have]
     lines = list(load.lines) + past
 
-    # book each line belongs to (None -> unmapped, keyed by SKU)
+    # book each line belongs to (None -> unmapped, keyed by SKU, or by its title when the label has no SKU)
     def key_of(line: OrderLine) -> Tuple[str, bool]:
         if line.book:
             return line.book, line.book.startswith(UNMAPPED)
+        if line.sku == NO_SKU:
+            known = resolver.known_products()
+            name = match_existing(line.title, known) or match_existing(line.title, known, whole=True)
+            return (name, False) if name else (f"{UNMAPPED}{derive_name(line.title) or NO_SKU}", True)
         name = resolver.product_of(line.sku) if line.sku else None
-        return (name, False) if name else (f"{UNMAPPED}{line.sku or '(no SKU)'}", True)
+        return (name, False) if name else (f"{UNMAPPED}{line.sku or NO_SKU}", True)
 
     # per day / book net units, for month to date, "last sold" and the stopped-selling alert
     net_day: Dict[Tuple[str, date], int] = defaultdict(int)
@@ -292,10 +299,8 @@ def analyse(load: LoadResult, resolver: ProductResolver, day: date,
                         + ", ".join(r.name[len(UNMAPPED):] for r in unmapped))
     for p, bad in unknown_status.items():
         warnings.append(f"{p.capitalize()}: unknown order status {', '.join(sorted(bad))} - counted as not cancelled")
-    if load.ignored:
-        warnings.append(f"Ignored (not an order export): {', '.join(load.ignored[:6])}"
-                        + (" ..." if len(load.ignored) > 6 else ""))
     warnings += load.warnings
+    warnings.sort(key=lambda w: not w.startswith("NOT COUNTED"))   # what is missing from the summary comes first
 
     counted = sum(r.total.ordered for r in rows.values())
     read = sum(ln.qty for ln in day_lines)
@@ -311,4 +316,4 @@ def analyse(load: LoadResult, resolver: ProductResolver, day: date,
                      has_earlier=has_earlier,
                      distribution=dist, multi_line_orders=multi, status_counts=status_counts,
                      alerts=alerts, warnings=warnings, notes=notes, lines_read=len(day_lines), units_read=read,
-                     units_counted=counted)
+                     units_counted=counted, not_counted=load.failed)

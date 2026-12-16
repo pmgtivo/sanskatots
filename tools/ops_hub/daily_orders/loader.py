@@ -16,7 +16,20 @@ from typing import Dict, Iterator, List, Optional, Tuple
 IST = timezone(timedelta(hours=5, minutes=30))
 PLATFORMS = ("amazon", "flipkart", "meesho")
 SUFFIXES = {".csv", ".tsv", ".txt", ".xlsx", ".xlsm"}
-OWN_PREFIXES = ("daily_", "labels_")
+
+# Column sets that identify the CSV reports this tool and Label Studio write (daily quantities / history, order
+# lines, label manifest, label summary). They are recognised by their columns - never by their file name.
+OWN_REPORT_COLUMNS = (
+    frozenset({"ordered_units", "net_units", "cancelled_units"}),
+    frozenset({"order_id", "placed_at", "cancelled", "product", "qty"}),
+    frozenset({"source_file", "output_file", "note_added", "product_line_added"}),
+    frozenset({"product", "file", "labels", "units"}),
+)
+
+
+def is_own_report(header: List[str]) -> bool:
+    columns = set(header)
+    return any(required <= columns for required in OWN_REPORT_COLUMNS)
 
 # Statuses we know. Anything else is reported so a new platform status never goes unnoticed.
 KNOWN_STATUS = {
@@ -83,6 +96,7 @@ class LoadResult:
     coverage: Dict[str, Coverage] = field(default_factory=lambda: {p: Coverage() for p in PLATFORMS})
     ignored: List[str] = field(default_factory=list)
     duplicates: int = 0
+    failed: int = 0   # labels / files that could not be counted (each has a 'NOT COUNTED' warning)
     warnings: List[str] = field(default_factory=list)
     notes: List[str] = field(default_factory=list)
 
@@ -146,8 +160,7 @@ def discover(inputs: List[Path], recursive: bool = True) -> List[Path]:
             files += [f for f in found if f.is_file()]
         elif p.is_file():
             files.append(p)
-    keep = [f for f in files if f.suffix.lower() in SUFFIXES and not f.name.startswith(("~$", "._"))
-            and not f.name.lower().startswith(OWN_PREFIXES)]
+    keep = [f for f in files if f.suffix.lower() in SUFFIXES and not f.name.startswith(("~$", "._"))]   # ~$ / ._ : Excel and macOS junk stubs
     return sorted({f.resolve() for f in keep}, key=lambda f: (str(f.parent).lower(), f.name.lower()))
 
 
@@ -295,11 +308,12 @@ def _load_exports(res: LoadResult, latest: Dict[Tuple[str, str], OrderLine], inp
                   recursive: bool) -> None:
     for path in discover(inputs, recursive):
         as_of = datetime.fromtimestamp(path.stat().st_mtime)
-        recognised = False
+        recognised = own_report = False
         try:
             for _, header, rows in sheets(path):
                 platform = detect(header)
                 if not platform:
+                    own_report = own_report or is_own_report(header)
                     continue
                 lines, has_status = parse_rows(platform, header, rows, path.name, as_of)
                 recognised = True
@@ -317,10 +331,11 @@ def _load_exports(res: LoadResult, latest: Dict[Tuple[str, str], OrderLine], inp
                             continue  # keep the newer export's status
                     latest[key] = line
         except Exception as exc:  # one unreadable file must not stop the run
-            res.warnings.append(f"{path.name}: could not be read ({exc})")
+            _not_counted(res, f"{path.name} - could not be read ({exc})")
             continue
-        if not recognised:
+        if not recognised and not own_report:   # one of our own CSV reports is known by its columns, not by its name
             res.ignored.append(path.name)
+            _not_counted(res, f"{path.name} - not recognised as an Amazon, Flipkart or Meesho order export")
 
 
 def discover_pdfs(inputs: List[Path], recursive: bool = True) -> List[Path]:
@@ -334,6 +349,38 @@ def discover_pdfs(inputs: List[Path], recursive: bool = True) -> List[Path]:
     return sorted({f.resolve() for f in keep}, key=lambda f: (str(f.parent).lower(), f.name.lower()))
 
 
+NOT_A_LABEL = "not recognised as an Amazon, Flipkart or Meesho label"
+
+
+def _pages(pages: List[int]) -> str:
+    return ("page " if len(pages) == 1 else "pages ") + ", ".join(str(p) for p in pages)
+
+
+def _not_counted(res: LoadResult, text: str, labels: int = 1) -> None:
+    """A file or label that is NOT in the summary: said loudly, and counted so the report can flag it."""
+    res.warnings.append(f"NOT COUNTED: {text}")
+    res.failed += labels
+
+
+def _read_other_label(page, prepacked, seller_label, fingerprint) -> tuple:
+    """(platform, items, order key, reason it cannot be counted) for a page Label Studio could not classify:
+    a label the old Amazon packer finished, or a courier label (Delhivery, Shadowfax, ...) with no SKU. The
+    platform and the order number come from what is printed on the label - never from the file name."""
+    items = prepacked(page)
+    if items:
+        return "amazon", items, "packed-" + fingerprint(page), ""
+    recognised, items, platform, order_id = seller_label(page)
+    if not recognised:
+        return "", [], "", NOT_A_LABEL
+    if not platform:
+        return "", [], "", ("a courier label with no Amazon, Flipkart or Meesho order number on it, so its platform "
+                            "cannot be told")
+    if not items:
+        return platform, [], "", (f"a {platform.capitalize()} courier label, but its product / quantity could not be "
+                                  "read (several products on one label?)")
+    return platform, items, order_id or "seller-" + fingerprint(page), ""
+
+
 def _load_labels(res: LoadResult, latest: Dict[Tuple[str, str], OrderLine], inputs: List[Path],
                  recursive: bool, day: date, by_order_date: bool, skip: set) -> None:
     """Label PDFs -> order lines: every item on a label is one line (SKU, quantity); cancelled orders
@@ -341,57 +388,68 @@ def _load_labels(res: LoadResult, latest: Dict[Tuple[str, str], OrderLine], inpu
     pdfs = discover_pdfs(inputs, recursive)
     if not pdfs:
         return
+    failed_before = res.failed    # so the summary line counts only the label PDFs, not failed order exports
     import pymupdf as fitz
 
-    from label_studio.extract import extract_prepacked_amazon
+    from label_studio.extract import extract_prepacked_amazon, extract_seller_label, label_fingerprint
+    from label_studio.models import NO_SKU
     from label_studio.scan import is_own_output, split_units
 
     labels = {p: 0 for p in PLATFORMS}
-    packed = 0   # Amazon labels read from the old packer tool's finished labels
+    packed = seller = 0   # Amazon labels read from the old packer's finished labels / from a SKU-less seller label
     ignored_for_export = {p: 0 for p in PLATFORMS}
+    export_files: Dict[str, set] = {p: set() for p in PLATFORMS}
+    duplicates = units_seen = own_duplicates = own_amazon = raw_amazon = 0
     files = {p: set() for p in PLATFORMS}
     dates = {p: [] for p in PLATFORMS}
     as_of_by = {p: None for p in PLATFORMS}
     own = 0
+    is_own = {path: is_own_output(path) for path in pdfs}   # written by Label Studio: its labels count too
+    pdfs = sorted(pdfs, key=lambda path: is_own[path])   # ... but last, so the source label is the one that is counted
     for path in pdfs:
-        if is_own_output(path):
-            own += 1
-            continue
+        own_file = is_own[path]
+        own += own_file
         try:
             doc = fitz.open(path)
         except Exception as exc:
-            res.warnings.append(f"{path.name}: could not be opened ({exc})")
+            _not_counted(res, f"{path.name} - the file could not be opened ({exc})")
             continue
-        prepacked: Dict[int, list] = {}
+        other: Dict[int, tuple] = {}
         try:
-            units, _warns = split_units(doc, path)
-            for unit in units:  # Amazon labels the old packer tool already finished (no invoice page)
+            units, split_warnings = split_units(doc, path)
+            for unit in units:
                 if unit.platform == "other":
-                    items = extract_prepacked_amazon(doc[unit.page])
-                    if items:
-                        prepacked[unit.page] = items
+                    other[unit.page] = _read_other_label(doc[unit.page], extract_prepacked_amazon,
+                                                         extract_seller_label, label_fingerprint)
         finally:
             doc.close()
+        for warning in split_warnings:   # e.g. an invoice page whose label is missing
+            _not_counted(res, warning)
         as_of = datetime.fromtimestamp(path.stat().st_mtime)
-        recognised = False
+        problems: Dict[str, List[int]] = {}   # reason -> pages that could not be counted
+        duplicate_pages: List[int] = []
+        duplicate_of: set = set()   # the files an already-counted order came from
+        read_ok = False
         for unit in units:
-            platform, items = unit.platform, unit.items
-            if platform == "other":
-                if unit.page not in prepacked:
-                    continue
-                platform, items = "amazon", prepacked[unit.page]
-                packed += 1
+            units_seen += 1
+            from_other = unit.platform == "other"
+            platform, items, order_id, why = unit.platform, unit.items, unit.order_id, ""
+            if from_other:
+                platform, items, order_id, why = other[unit.page]
             elif not items:
-                # never drop a label silently: a recognised label whose SKU could not be read is not counted
-                res.warnings.append(f"{platform.capitalize()}: {path.name} p{unit.page + 1} is a {platform.capitalize()} "
-                                    "label but no SKU / quantity could be read from it - NOT counted")
+                why = f"recognised as a {platform.capitalize()} label but no SKU / quantity could be read"
+            if why:
+                if own_file and why == NOT_A_LABEL:
+                    continue   # a cover sheet or other page Label Studio added itself - not an order, not a failure
+                problems.setdefault(why, []).append(unit.page + 1)
                 continue
-            recognised = True
+            read_ok = True
             p = platform
             if p in skip:
                 ignored_for_export[p] += 1
+                export_files[p].add(path.name)
                 continue
-            order_id = unit.order_id or f"{path.name}|p{unit.page + 1}"
+            order_id = order_id or f"{path.name}|p{unit.page + 1}"
             if unit.order_date:
                 dates[p].append(unit.order_date)
             d = unit.order_date if (by_order_date and unit.order_date) else day
@@ -400,6 +458,7 @@ def _load_labels(res: LoadResult, latest: Dict[Tuple[str, str], OrderLine], inpu
                 line_id = f"{order_id}|{item.sku}"
                 if (p, line_id) in latest:
                     res.duplicates += 1
+                    duplicate_of.add(latest[(p, line_id)].source)
                     continue
                 latest[(p, line_id)] = OrderLine(p, order_id, line_id, d, datetime.combine(d, time()),
                                                  item.sku, item.title, item.qty, "LABEL", False, path.name, as_of)
@@ -408,14 +467,30 @@ def _load_labels(res: LoadResult, latest: Dict[Tuple[str, str], OrderLine], inpu
                 labels[p] += 1
                 files[p].add(path.name)
                 as_of_by[p] = as_of if as_of_by[p] is None else max(as_of_by[p], as_of)
-        if not recognised:
+                packed += from_other and order_id.startswith("packed-")
+                seller += from_other and any(i.sku == NO_SKU for i in items)
+                if p == "amazon":
+                    own_amazon += own_file
+                    raw_amazon += not from_other   # a raw label + invoice, which does have an order number
+            else:
+                duplicates += 1
+                if own_file:   # expected: the output holds labels that were already counted from their source files
+                    own_duplicates += 1
+                else:
+                    duplicate_pages.append(unit.page + 1)
+        for why, pages in problems.items():
+            _not_counted(res, f"{path.name} ({_pages(pages)}) - {why}", len(pages))
+        if duplicate_pages:
+            res.warnings.append(f"NOT COUNTED (duplicate): {path.name} ({_pages(duplicate_pages)}) - the same order "
+                                f"was already counted from {', '.join(sorted(duplicate_of))}")
+        if not read_ok:
             res.ignored.append(path.name)
 
     for p in PLATFORMS:
         name = p.capitalize()
         if ignored_for_export[p]:
-            res.notes.append(f"{name}: {ignored_for_export[p]} label(s) ignored because an order export for "
-                             f"{name} is loaded (the export is used instead).")
+            res.warnings.append(f"NOT COUNTED: {ignored_for_export[p]} {name} label(s) ({', '.join(sorted(export_files[p]))})"
+                                f" - an order export for {name} is loaded, so the export is used instead of its labels")
         if not labels[p]:
             continue
         cov = res.coverage[p]
@@ -436,7 +511,19 @@ def _load_labels(res: LoadResult, latest: Dict[Tuple[str, str], OrderLine], inpu
         res.notes.append(text)
     if packed:
         res.notes.append(f"Amazon: {packed} label(s) were read from labels the old Amazon packer tool already finished "
-                         "(a 'QTY n | title [SKU]' line, no invoice). They carry no order number, so if the same order "
-                         "is also in the folder as a raw label + invoice it would be counted twice.")
+                         "(a 'QTY n | title [SKU]' line, no invoice). The same label in two files is counted once; but "
+                         "if the same order is also in the folder as a raw label + invoice it would be counted twice.")
+    if seller:
+        res.notes.append(f"{seller} courier label(s) have no SKU; the product was found from its title on the label, the "
+                         "platform from the order number printed on it, and the quantity from the label.")
+    counted = sum(labels.values())
+    res.notes.append(f"Label PDFs: {units_seen} label(s) read - {counted} counted, {duplicates} duplicate(s), "
+                     f"{sum(ignored_for_export.values())} replaced by an order export, "
+                     f"{res.failed - failed_before} NOT counted.")
     if own:
-        res.notes.append(f"{own} earlier output file(s) of Label Studio were ignored.")
+        res.notes.append(f"{own} file(s) written by Label Studio are in the folder; their labels are counted, and an "
+                         f"order already counted from its source label is not counted twice ({own_duplicates} such).")
+    if own_amazon and raw_amazon:
+        res.warnings.append(f"Amazon: Label Studio output ({own_amazon} Amazon label(s)) and raw Amazon labels with "
+                            f"invoices ({raw_amazon}) are both in the folder; an Amazon order present in both is counted "
+                            "twice, because the finished label carries no order number")

@@ -14,6 +14,9 @@ PLATFORM_ORDER = {name: i for i, name in enumerate(PLATFORMS)}
 # scans the same folder can recognise (and skip) its own output.
 MARKER = "sanskatots-label-studio"
 
+# Placeholder SKU for a label that shows only a product title (no SKU); the product is found from the title.
+NO_SKU = "(no SKU)"
+
 
 @dataclass
 class Item:

@@ -47,9 +47,10 @@ def find_new(units: List[Unit], resolver: ProductResolver) -> List[NewSku]:
     return list(found.values())
 
 
-def match_existing(title: str, known: List[str]) -> Optional[str]:
-    """An existing product whose name is (nearly) fully contained in the label title."""
-    head = " ".join(s for s in title.split("|")[:2])
+def match_existing(title: str, known: List[str], whole: bool = False) -> Optional[str]:
+    """An existing product whose name is (nearly) fully contained in the label title. By default only the first two
+    '|' parts of the title are looked at; `whole` searches the entire title but then needs every word of the name."""
+    head = title if whole else " ".join(s for s in title.split("|")[:2])
     head_tokens = _tokens(head)
     best: Tuple[float, int, Optional[str]] = (0.0, 0, None)
     for name in known:
@@ -57,7 +58,7 @@ def match_existing(title: str, known: List[str]) -> Optional[str]:
         if len(toks) < 2:
             continue
         score = len(toks & head_tokens) / len(toks)
-        if score >= 0.99 or (score >= 0.75 and len(toks) >= 4):
+        if score >= 0.99 or (not whole and score >= 0.75 and len(toks) >= 4):
             best = max(best, (score, len(toks), name), key=lambda b: (b[0], b[1]))
     return best[2]
 

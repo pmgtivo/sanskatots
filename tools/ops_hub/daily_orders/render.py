@@ -58,6 +58,8 @@ def headline_lines(rep: DayReport) -> List[str]:
         f"{sold} of {sold + zero} products sold, {zero} sold zero"
         + (f" (+ {len(rep.unmapped)} unmapped SKU(s))" if rep.unmapped else ""),
     ]
+    if rep.not_counted:
+        lines.append(f"!! {rep.not_counted} label(s)/file(s) NOT counted - the numbers are incomplete (see Needs attention)")
     per = []
     for p in PLATFORMS:
         st = rep.platforms[p]
@@ -243,6 +245,8 @@ def whatsapp(rep: DayReport) -> str:
                  + (f", {len(rep.unmapped)} new SKU(s)" if rep.unmapped else ""))
     if t.cancelled:
         lines.append(f"Cancelled {rep.orders_cancelled} order(s) / {t.cancelled} unit(s)")
+    if rep.not_counted:
+        lines.append(f"!! {rep.not_counted} label(s)/file(s) NOT counted - the numbers above are incomplete")
     lines.append("")
 
     def cell(book: BookRow, p: str) -> str:
@@ -251,8 +255,8 @@ def whatsapp(rep: DayReport) -> str:
 
     names = short_names([b.name for b in sold])
     rows = [[names[b.name]] + [cell(b, p) for p in PLATFORMS] + [str(b.total.net)] for b in sold]
-    rows += [[f"{r.name[len(UNMAPPED):]} (new)"[:WA_NAME_WIDTH]] + [cell(r, p) for p in PLATFORMS] + [str(r.total.net)]
-             for r in rep.unmapped]
+    rows += [[(r.name[len(UNMAPPED):][:WA_NAME_WIDTH - 6] + " (new)").strip()] + [cell(r, p) for p in PLATFORMS]
+             + [str(r.total.net)] for r in rep.unmapped]
     total = ["TOTAL"] + ["n/d" if rep.platforms[p].state == "no_data" else str(rep.platform_totals[p].net)
                          for p in PLATFORMS] + [str(t.net)]
     head = ["Product"] + [p[0].upper() for p in PLATFORMS] + ["Tot"]

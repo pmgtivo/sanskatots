@@ -129,13 +129,48 @@ say otherwise); the report also prints the order dates the labels carry (e.g. "1
 holds orders placed on earlier days. `--by-order-date` counts each label on the order date printed on it instead
 (labels without one go on `--date`). Cancelled orders never get a label, so none shows as cancelled; for that, use an
 order export. If a platform has an order export in the same folder, the export is used and that platform's labels are
-ignored, so nothing is counted twice. Label Studio's own output PDFs are ignored.
+ignored, so nothing is counted twice. **Every PDF in the folder is read - including the files Label Studio itself
+wrote** (`labels_<date>_<N>-orders.pdf`, the per-product files). Their labels are counted, but an order that is also
+in its source file is counted only once (the source is read first), so running `labels` and then `daily` in the same
+folder does not double anything. Cover sheets are not orders and are skipped without a warning.
 
-**Nothing is dropped silently.** Every page of every label PDF is either counted or reported: a label that is
-recognised but whose SKU cannot be read gets a `WARNING ... NOT counted` line naming the file and page, and a PDF that
-is not a label at all is listed under "Ignored". Amazon labels that your **old Amazon packer tool already finished**
-(an image label with a `QTY n | title [SKU]` line and no invoice page) are counted as Amazon orders; they carry no order
-number, so the same order present twice (raw + finished) would be counted twice - a note says so.
+**Nothing is dropped silently.** Every label and every file in the folder ends up in exactly one place: counted, or
+reported. Anything that is **not in the summary** gets a line that starts with `NOT COUNTED:`, naming the file, the
+pages and the reason, and these lines are listed first under "Needs attention". When something could not be read, the
+message also carries a `!! N label(s)/file(s) NOT counted - the numbers above are incomplete` line, so a copied
+message can never look complete by accident. The cases:
+
+| Warning | Meaning | Counts as a failure (`!!`) |
+| --- | --- | --- |
+| `NOT COUNTED: file - not recognised as an Amazon, Flipkart or Meesho label` | a PDF page that is none of the known label types | yes |
+| `... recognised as a Flipkart label but no SKU / quantity could be read` | the label was found but its table could not be read | yes |
+| `... the file could not be opened` / `could not be read` | a damaged or locked file | yes |
+| `NOT COUNTED: file - not recognised as ... order export` | a stray `.csv` / `.xlsx` / `.txt` in the folder | yes |
+| `... invoice page without a label before it` | an Amazon invoice page whose label is missing | yes |
+| `... a courier label with no Amazon, Flipkart or Meesho order number on it` | a label with no SKU whose platform cannot be told from its content | yes |
+| `NOT COUNTED (duplicate): file (pages) - already counted from <other file>` | the same order is in two files or pages; it is counted once | no |
+| `NOT COUNTED: N <Platform> label(s) - an order export is loaded, so the export is used` | labels replaced by that platform's export | no |
+
+Labels that carry no invoice are read too, so they are counted instead of being lost. **Nothing below depends on a file
+name** - every decision is made from what is printed on the label (or, for CSV reports, from their columns):
+
+* **Amazon labels your old Amazon packer tool already finished** (an image label with a `QTY n | title [SKU]` line, no
+  invoice page) - including the `amazon_merged_N_orders_*.pdf` files the packer writes. Both tools treat them like any
+  other finished label: the daily report counts them as orders, and Label Studio passes them through unchanged.
+* **Courier labels with no SKU** (Delhivery, Shadowfax and similar - a label that has a `Ship To` block and a product
+  table, e.g. a `Product(Qty) | Price | Total` table, or an item column next to a `Qty` column):
+  * the **platform** is read from the order number printed on the label - an Amazon number (`406-1234567-1234567`), a
+    Flipkart `OD...` id or a Meesho sub-order id - and that number is also the order's identity, so the same label twice
+    is counted once;
+  * the **product** is found from its title on the label and mapped to your product list (a title it cannot map shows up
+    as a new product to approve), and the **quantity** from the label (`... R(1)` or the Qty column);
+  * a label with several products on it, or with no marketplace order number to tell the platform, is reported as
+    `NOT COUNTED` with the reason instead of being guessed.
+* The same label appearing twice (for example the packer's original file plus a renamed copy) is recognised by its
+  image or order number and counted once. Raw label + invoice together with a finished copy of the same order cannot be
+  told apart.
+* The tool's own CSV reports are recognised by their **columns**, so renaming them changes nothing. The only names it
+  looks at are the junk stubs Excel (`~$...`) and macOS (`._...`) leave next to files, which are not real files.
 
 "Month to date" and "last sold" need earlier days. For order exports they come from the file itself. A folder of
 labels only describes one batch, so there they show `n/a` (or are left out) unless you record each day with
