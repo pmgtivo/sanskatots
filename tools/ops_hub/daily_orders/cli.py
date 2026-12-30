@@ -17,7 +17,8 @@ from label_studio.pipeline import RunError
 from .analysis import DEFAULT_MASTER, analyse, load_master_config
 from .history import read_history
 from .loader import load
-from .render import console, whatsapp, write_outputs
+from .render import QTY_COLUMNS, console, quantity_rows, whatsapp, write_outputs
+from . import inventory_push
 
 
 def parse_day(text: str) -> date:
@@ -61,6 +62,14 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--yes", action="store_true", help="approve every suggested new product without asking (saved to config)")
     ap.add_argument("--no-prompt", action="store_true", help="never ask about new SKUs")
     ap.add_argument("--no-recursive", action="store_true", help="do not look into sub-folders")
+    ap.add_argument("--no-inventory", action="store_true",
+                    help="do not update Inventory Hub (stock) with this day's sales")
+    ap.add_argument("--inventory-url", metavar="URL",
+                    help="Inventory Hub address, e.g. http://my-mac.local:8778 (default: config/inventory_hub.json)")
+    ap.add_argument("--inventory-key", metavar="KEY",
+                    help="Inventory Hub access key (default: config/inventory_hub.json)")
+    ap.add_argument("--inventory-dry-run", action="store_true",
+                    help="show what Inventory Hub would deduct without saving anything there")
     ap.add_argument("--wide", action="store_true",
                     help="print the full-width bordered tables (qty mix, orders) instead of the compact WhatsApp message")
     return ap
@@ -124,4 +133,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         print(f"\nWritten to {out_dir}:")
         for f in files:
             print(f"  {f.name}")
+
+    if not args.no_inventory:   # stock follows sales: send the day to Inventory Hub and print what it deducted
+        rows = [dict(zip(QTY_COLUMNS, r)) for r in quantity_rows(rep)]
+        inventory_push.sync(rows, day, args.inventory_url, args.inventory_key, args.inventory_dry_run)
     return 0

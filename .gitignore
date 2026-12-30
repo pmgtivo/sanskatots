@@ -12,3 +12,6 @@ Reels/~$SanskaTots_Content.xlsx
 /generated_images
 /Videos
 /tools/inventory_hub/data/
+# Inventory Hub address + access key used by the daily script, and days it could not deliver yet
+/tools/ops_hub/config/inventory_hub.json
+/tools/ops_hub/.inventory_pending/

@@ -260,7 +260,7 @@ VIEWS.dashboard = async function () {
       <div class="card"><div class="k">Products</div><div class="v">${d.products.length}</div></div>
       <div class="card ${manualStale ? "warn" : ""}"><div class="k">Manual counts overdue</div><div class="v">${manualStale}</div></div>
       <div class="card"><div class="k">Last sales sync</div><div class="v" style="font-size:16px">${last ? esc(ago(last.at)) : "never"}</div>
-        <div class="muted small">${last && last.days.length ? esc(last.days[0] === last.days[1] ? last.days[0] : last.days.join(" to ")) : ""}</div></div>
+        <div class="muted small">${last && last.days.length ? esc(last.days[0] === last.days[1] ? last.days[0] : last.days.join(" to ")) : ""}${last && last.source ? " · " + esc(last.source) : ""}</div></div>
     </div>
     ${d.items.length === 0 ? `<div class="panel"><h2>Welcome</h2>
       <p class="muted">Start by adding your inventory items (Inventory tab), then add your products and what each one needs (Products tab).</p>
@@ -799,6 +799,7 @@ VIEWS.reorder = async function () {
 /* ------------------------------------------------------------------ settings */
 VIEWS.settings = async function () {
   const st = await api("GET", "/settings");
+  const net = st.network;
   view().innerHTML = `
     <h2>Settings</h2>
     <div class="panel"><form id="settings-form">
@@ -810,9 +811,31 @@ VIEWS.settings = async function () {
         <div class="help">0 turns reminders off. You can override this per item.</div></div>
       <button class="primary" type="submit">Save settings</button>
     </form></div>
+    <div class="panel"><h3>Use it from your other laptop</h3>
+      ${net.lan ? `<p>Open one of these addresses on any computer on the same Wi-Fi (the first one keeps working when the router changes this computer's number):</p>
+        <ul>${net.urls.map(u => `<li><code>${esc(u)}</code></li>`).join("")}</ul>
+        ${net.auth ? `<p class="muted small">The browser asks you to sign in: leave the user name empty and type the access key as the password. It remembers it.</p>`
+          : `<p class="muted small">No sign-in is needed, so anyone on this Wi-Fi can open the app. To require an access key later, run
+            <code>INVENTORY_AUTH=1 tools/inventory_hub/service.sh install</code>.</p>`}`
+      : `<div class="alert-box">Right now only this computer can open the app. To keep it running in the background and
+        let your other laptop in, run <code>tools/inventory_hub/service.sh install</code> in Terminal once.</div>`}
+      ${net.auth ? `<div class="field"><label>Access key</label>
+        <div class="row"><input id="access-key" type="password" readonly value="${esc(st.access_key)}" style="max-width:280px">
+          <button data-act="toggle-key">Show</button><button data-act="copy-value" data-target="#access-key">Copy</button></div></div>
+        <div class="row"><input id="new-key" class="inline-input" placeholder="Choose your own key (8+ characters)" autocomplete="off">
+          <button data-act="save-key">Change key</button><button data-act="new-key">Generate a new one</button></div>
+        <p class="muted small">If you change the key, update the Ops Hub file below as well.</p>` : ""}
+    </div>
+    <div class="panel"><h3>Connect the daily orders script (Ops Hub)</h3>
+      <p class="muted small">Save this as <code>tools/ops_hub/config/inventory_hub.json</code> on the computer that runs the daily script.
+        After that, every <code>daily</code> run updates this app on its own and prints the stock calculations.</p>
+      <pre class="copybox" id="ops-config">${esc(JSON.stringify(net.auth ? { url: net.urls[0], key: st.access_key } : { url: net.urls[0] }, null, 2))}</pre>
+      <div class="row mt"><button data-act="copy-el" data-target="#ops-config">Copy</button></div>
+    </div>
     <div class="panel"><h3>Your data</h3>
-      <p class="muted small">Everything is stored in one file on this computer: <code>${esc(st.database)}</code><br>
-      A backup copy is saved after every sales sync and once a day in <code>${esc(st.backups)}</code> (the newest 30 are kept).</p>
+      <p class="muted small">Everything is stored in one file on the computer that runs the app: <code>${esc(st.database)}</code><br>
+      A backup copy is saved after every sales sync and once a day in <code>${esc(st.backups)}</code> (the newest 30 are kept).
+      Both laptops see the same data because there is only this one copy.</p>
       <a class="btn" href="/api/export.xlsx" download>Export everything to Excel</a></div>`;
 };
 
@@ -907,7 +930,29 @@ const ACT = {
     await afterChange();
   },
   "copy-reorder": async () => { await copyText($("#reorder-text").textContent); toast("Copied. Paste it into WhatsApp."); },
+  "copy-el": async el => { await copyText($(el.dataset.target).textContent); toast("Copied"); },
+  "copy-value": async el => { await copyText($(el.dataset.target).value); toast("Copied"); },
+  "toggle-key": el => {
+    const box = $("#access-key");
+    box.type = box.type === "password" ? "text" : "password";
+    el.textContent = box.type === "password" ? "Show" : "Hide";
+  },
+  "save-key": async () => {
+    const key = $("#new-key").value.trim();
+    if (!key) return toast("Type the key you want, or use “Generate a new one”.", "err");
+    await changeKey(key);
+  },
+  "new-key": async () => {
+    if (!confirm("Generate a new access key? Every device and the Ops Hub file must then use the new key.")) return;
+    await changeKey("");
+  },
 };
+
+async function changeKey(key) {
+  await api("PUT", "/access-key", { key });
+  toast("Key changed. Your browser will ask for the new key - and update the Ops Hub file.");
+  setTimeout(() => location.reload(), 1200);
+}
 
 document.addEventListener("click", async e => {
   const tab = e.target.closest("[data-tab]:not([data-act])");

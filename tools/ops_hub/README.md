@@ -217,6 +217,47 @@ read. The product list is every book in the catalogue plus the saved names plus 
 (`extra_books` such as "3D Paper Toy Crafts" that have no SKU yet, `inactive` to hide a product, `listed_on` to force
 the platforms).
 
+## Automatic stock update (Inventory Hub)
+
+After printing the report, `daily` sends the day's quantities to **Inventory Hub** (`tools/inventory_hub`, a separate
+tool that keeps your stock) and prints what it deducted: what the sales used, the stock after posting, items that
+need restocking, and products it could not post. Nothing to run by hand.
+
+```
+INVENTORY HUB - sales for 2026-12-15
+  3 new line(s), 0 changed, 0 already posted
+
+What the sales used
+  Montessori Busy Book - 24 unit(s), 24 order(s)
+      Duster          -24
+      Meesho cover    -22
+  ...
+Needs restock
+  ! Duster: 6 pcs left (low, alarm at 9)
+```
+
+**One-time setup:** in Inventory Hub open *Settings*, copy the box "Connect the daily orders script" and save it as
+`tools/ops_hub/config/inventory_hub.json` (on every computer that runs `daily`):
+
+```json
+{ "url": "http://your-mac.local:8778" }
+```
+
+That file is git-ignored. If you ever turn the access key on in Inventory Hub (`INVENTORY_AUTH=1`), add
+`"key": "..."` to it (Settings shows the exact file). `INVENTORY_HUB_URL` / `INVENTORY_HUB_KEY` or the flags below
+override it.
+
+* Running the same day again is safe: Inventory Hub only applies the **difference** (late cancellations).
+* If Inventory Hub cannot be reached (the Mac is asleep, different Wi-Fi), the report still prints, a warning says stock
+  was **not** updated, and the day is kept in `.inventory_pending/` and sent automatically at the start of the next run.
+* No go-live date yet, or a wrong key, is reported in plain words instead of failing silently.
+
+| Flag | Effect |
+| --- | --- |
+| `--no-inventory` | Do not touch Inventory Hub on this run |
+| `--inventory-dry-run` | Print what would be deducted without saving it |
+| `--inventory-url URL`, `--inventory-key KEY` | Use another Inventory Hub address (and key, if sign-in is on) for this run |
+
 ## Windows
 
 Both tools run on **Windows 10/11** exactly as on a Mac (same output, same file names). Needs Python 3.9 or newer and

@@ -12,7 +12,7 @@ from fastapi import Body, Depends, FastAPI, Request
 from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
-from . import alerts, catalog, db, export, stock, sync
+from . import access, alerts, catalog, db, export, stock, sync
 from .db import AppError
 
 STATIC_DIR = db.ROOT / "static"
@@ -21,6 +21,7 @@ STATIC_DIR = db.ROOT / "static"
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     db.init_db()
+    access.get_key()  # make sure the key exists before anything asks for it
     db.backup_if_due()
     yield
 
@@ -34,7 +35,15 @@ async def app_error_handler(_request: Request, exc: AppError) -> JSONResponse:
 
 
 @app.middleware("http")
-async def no_cache(request: Request, call_next):
+async def guard(request: Request, call_next):
+    """Require the access key whenever the server can be reached from the network; never cache responses."""
+    if access.auth_enabled():
+        verdict = access.check(request.headers, request.client.host if request.client else "?")
+        if verdict == "blocked":
+            return JSONResponse({"detail": "Too many wrong keys. Try again in a few minutes."}, status_code=429)
+        if verdict != "ok":
+            return Response("Access key required", status_code=401, headers={
+                "WWW-Authenticate": 'Basic realm="SanskaTots Inventory Hub (password = access key)"'})
     response = await call_next(request)
     response.headers["Cache-Control"] = "no-store"
     return response
@@ -196,6 +205,26 @@ def sync_apply(body: Dict[str, Any] = Body_, conn: sqlite3.Connection = Conn):
     return sync.apply(conn, body.get("csv_text"), bool(body.get("use_saved_path")))
 
 
+@app.get("/api/health")
+def health():
+    return {"ok": True, "app": "inventory-hub", "auth": access.auth_enabled()}
+
+
+@app.post("/api/ingest/daily")
+def ingest_daily(body: Dict[str, Any] = Body_, conn: sqlite3.Connection = Conn):
+    """Called by Ops Hub's daily script: {"rows": [{date, platform, product, sku, orders, net_units, data}], "dry_run": false}.
+    Posts the rows (only the difference from what was posted before) and returns the console text to print."""
+    rows, problems = sync.rows_from_json(body.get("rows"))
+    dry_run = bool(body.get("dry_run"))
+    if sync.go_live(conn) is None:
+        raise AppError(sync.NEED_GO_LIVE_TEXT, 409)
+    out = sync.preview_rows(conn, rows, problems) if dry_run else sync.apply_rows(
+        conn, rows, problems, str(body.get("source") or "Ops Hub daily"))
+    report = alerts.ingest_report(conn, out, dry_run)
+    out.update(dry_run=dry_run, report_text=report["text"], alarms=report["alarms"])
+    return out
+
+
 # ----------------------------------------------------------------------------- settings, export
 
 
@@ -208,7 +237,15 @@ def _settings(conn: sqlite3.Connection) -> Dict[str, Any]:
         "last_sync": json.loads(last) if last else None,
         "database": str(db.DB_PATH),
         "backups": str(db.BACKUP_DIR),
+        "network": access.network_info(),
+        "access_key": access.get_key() if access.auth_enabled() else "",
     }
+
+
+@app.put("/api/access-key")
+def put_access_key(body: Dict[str, Any] = Body_):
+    """Set your own key, or send an empty key to generate a new one. Clients using the old key must be updated."""
+    return {"access_key": access.set_key(str(body.get("key") or ""))}
 
 
 @app.get("/api/settings")

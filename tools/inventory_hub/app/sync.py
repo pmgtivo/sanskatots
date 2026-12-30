@@ -19,6 +19,8 @@ from .db import AppError, backup, get_setting, set_setting, stamp
 
 UNMAPPED_PREFIX = "unmapped: "
 REQUIRED_COLUMNS = ("date", "platform", "product", "orders", "net_units")
+NEED_GO_LIVE_TEXT = ("Set the go-live date first: open Inventory Hub > Sales sync (or Settings), enter your opening "
+                     "stock, then choose the first day whose sales should be deducted.")
 REASON_TEXT = {
     "product_not_set_up": "Product is not set up here yet - nothing was deducted",
     "no_needs": "Product has no needs configured - nothing was deducted",
@@ -46,6 +48,35 @@ def read_source(conn: sqlite3.Connection, csv_text: Optional[str], use_saved_pat
     return p.read_text(encoding="utf-8-sig")
 
 
+def _collect(records, label: str) -> Tuple[List[Dict[str, Any]], List[str]]:
+    """Turn (position, dict) records into clean sales lines. A later duplicate of the same line wins."""
+    rows: Dict[Tuple[str, str, str, str], Dict[str, Any]] = {}
+    problems: List[str] = []
+    for n, raw in records:
+        if not isinstance(raw, dict):
+            problems.append(f"{label} {n}: not a sales line")
+            continue
+        r = {str(k or "").strip().lower(): ("" if v is None else str(v)).strip() for k, v in raw.items()}
+        try:
+            day = date.fromisoformat(r["date"])
+            units = int(float(r.get("net_units") or r.get("units") or 0))
+            orders = int(float(r.get("orders") or 0))
+        except (ValueError, KeyError):
+            problems.append(f"{label} {n}: could not read the date or numbers")
+            continue
+        product = " ".join(r.get("product", "").split())
+        if not product:
+            problems.append(f"{label} {n}: no product name")
+            continue
+        platform = r.get("platform", "").lower()
+        sku = r.get("sku", "")
+        data = (r.get("data") or "yes").lower()
+        rows[(day.isoformat(), platform, norm(product), sku)] = {
+            "day": day.isoformat(), "platform": platform, "product": product, "sku": sku,
+            "units": max(units, 0), "orders": max(orders, 0), "data": data}
+    return list(rows.values()), problems
+
+
 def parse_csv(text: str) -> Tuple[List[Dict[str, Any]], List[str]]:
     reader = csv.DictReader(io.StringIO(text.lstrip("\ufeff")))
     fields = [(f or "").strip().lower() for f in (reader.fieldnames or [])]
@@ -53,28 +84,13 @@ def parse_csv(text: str) -> Tuple[List[Dict[str, Any]], List[str]]:
     if missing:
         raise AppError("This does not look like Ops Hub's daily_history.csv - missing column(s): "
                        + ", ".join(missing))
-    rows: Dict[Tuple[str, str, str, str], Dict[str, Any]] = {}
-    problems: List[str] = []
-    for n, raw in enumerate(reader, start=2):
-        r = {(k or "").strip().lower(): (v or "").strip() for k, v in raw.items()}
-        try:
-            day = date.fromisoformat(r["date"])
-            units = int(float(r["net_units"] or 0))
-            orders = int(float(r["orders"] or 0))
-        except (ValueError, KeyError):
-            problems.append(f"line {n}: could not read the date or numbers")
-            continue
-        product = " ".join(r["product"].split())
-        if not product:
-            problems.append(f"line {n}: no product name")
-            continue
-        platform = r["platform"].lower()
-        sku = r.get("sku", "")
-        data = (r.get("data") or "yes").lower()
-        rows[(day.isoformat(), platform, norm(product), sku)] = {
-            "day": day.isoformat(), "platform": platform, "product": product, "sku": sku,
-            "units": max(units, 0), "orders": max(orders, 0), "data": data}
-    return list(rows.values()), problems
+    return _collect(enumerate(reader, start=2), "line")
+
+
+def rows_from_json(items: Any) -> Tuple[List[Dict[str, Any]], List[str]]:
+    if not isinstance(items, list) or not items:
+        raise AppError("No sales rows were sent")
+    return _collect(enumerate(items, start=1), "row")
 
 
 def amounts(needs: List[Dict[str, Any]], platform: str, units: int, orders: int) -> Dict[int, float]:
@@ -200,11 +216,10 @@ def go_live(conn: sqlite3.Connection) -> Optional[date]:
         return None
 
 
-def preview(conn: sqlite3.Connection, csv_text: Optional[str], use_saved_path: bool) -> Dict[str, Any]:
+def preview_rows(conn: sqlite3.Connection, rows: List[Dict[str, Any]], problems: List[str]) -> Dict[str, Any]:
     since = go_live(conn)
     if since is None:
         return {"need_go_live": True}
-    rows, problems = parse_csv(read_source(conn, csv_text, use_saved_path))
     plan = build_plan(conn, rows, since)
     names = {r["id"]: r["name"] for r in conn.execute("SELECT id, name FROM items").fetchall()}
     out = summarise(plan, names)
@@ -212,11 +227,24 @@ def preview(conn: sqlite3.Connection, csv_text: Optional[str], use_saved_path: b
     return out
 
 
+def preview(conn: sqlite3.Connection, csv_text: Optional[str], use_saved_path: bool) -> Dict[str, Any]:
+    if go_live(conn) is None:
+        return {"need_go_live": True}
+    rows, problems = parse_csv(read_source(conn, csv_text, use_saved_path))
+    return preview_rows(conn, rows, problems)
+
+
 def apply(conn: sqlite3.Connection, csv_text: Optional[str], use_saved_path: bool) -> Dict[str, Any]:
+    if go_live(conn) is None:
+        raise AppError(NEED_GO_LIVE_TEXT)
+    rows, problems = parse_csv(read_source(conn, csv_text, use_saved_path))
+    return apply_rows(conn, rows, problems, "Sales sync")
+
+
+def apply_rows(conn: sqlite3.Connection, rows: List[Dict[str, Any]], problems: List[str], source: str) -> Dict[str, Any]:
     since = go_live(conn)
     if since is None:
-        raise AppError("Set the go-live date first (Settings or the Sales sync tab)")
-    rows, problems = parse_csv(read_source(conn, csv_text, use_saved_path))
+        raise AppError(NEED_GO_LIVE_TEXT, 409)
     plan = build_plan(conn, rows, since)
     now = stamp()
     for a in plan["actions"]:
@@ -245,7 +273,8 @@ def apply(conn: sqlite3.Connection, csv_text: Optional[str], use_saved_path: boo
     out = summarise(plan, names)
     out.update(go_live_date=since.isoformat(), rows_read=len(rows), problems=problems, need_go_live=False)
     span = [out["days"][0], out["days"][-1]] if out["days"] else []
-    set_setting(conn, "last_sync", json.dumps({"at": now, "new": out["new"], "changed": out["changed"], "days": span}))
+    set_setting(conn, "last_sync", json.dumps({"at": now, "new": out["new"], "changed": out["changed"],
+                                               "days": span, "source": source}))
     conn.commit()
     backup(conn)
     return out

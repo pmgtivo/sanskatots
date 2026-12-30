@@ -13,6 +13,7 @@ from .db import get_setting, now_ist
 from .sync import REASON_TEXT, go_live
 
 ALARM_STATUSES = ("negative", "out", "low")
+PLATFORM_LABEL = {"amazon": "Amazon", "flipkart": "Flipkart", "meesho": "Meesho"}
 
 
 def fmt(x: float) -> str:
@@ -103,6 +104,77 @@ def dashboard(conn: sqlite3.Connection) -> Dict[str, Any]:
         "notification_count": len(notes),
         "last_sync": json.loads(last_sync) if last_sync else None,
     }
+
+
+def ingest_report(conn: sqlite3.Connection, out: Dict[str, Any], dry_run: bool = False) -> Dict[str, Any]:
+    """Plain text for the daily script's console: what the sales used, the stock after, and what needs attention."""
+    days = out.get("days", [])
+    span = "-" if not days else days[0] if len(days) == 1 else f"{days[0]} to {days[-1]}"
+    L: List[str] = [f"INVENTORY HUB{' (preview, nothing was saved)' if dry_run else ''} - sales for {span}",
+                    f"  {out['new']} new line(s), {out['changed']} changed, {out['unchanged']} already posted"]
+
+    by_product: Dict[Any, Dict[str, Any]] = {}
+    for ln in out["lines"]:
+        p = by_product.setdefault((ln["day"], ln["product"]), {"units": 0, "orders": 0, "effects": {}, "updated": False})
+        p["units"] += ln["units"]
+        p["orders"] += ln["orders"]
+        p["updated"] = p["updated"] or ln["status"] == "changed"
+        for e in ln["effects"]:
+            p["effects"][e["item"]] = round(p["effects"].get(e["item"], 0.0) + e["change"], 4)
+    if by_product:
+        L += ["", "What the sales used"]
+        for (day, product), p in sorted(by_product.items(), key=lambda kv: (kv[0][0], kv[0][1].lower())):
+            L.append(f"  {product} - {p['units']} unit(s), {p['orders']} order(s)"
+                     + (f" on {day}" if len(days) > 1 else "") + (" (updated)" if p["updated"] else ""))
+            width = max((len(k) for k in p["effects"]), default=0)
+            for item, d in sorted(p["effects"].items()):
+                if d:
+                    L.append(f"      {item.ljust(width)}  {'+' if d > 0 else '-'}{fmt(abs(d))}")
+
+    if out["item_changes"]:
+        L += ["", "Stock after posting" if not dry_run else "Stock if posted"]
+        w = max(len(c["name"]) for c in out["item_changes"])
+        for c in out["item_changes"]:
+            change = ("+" if c["change"] > 0 else "-") + fmt(abs(c["change"]))
+            L.append(f"  {c['name'].ljust(w)}  {change.rjust(8)}  "
+                     f"{fmt(c['on_hand_now'])} -> {fmt(c['on_hand_after'])} {c['unit']}")
+    elif not by_product:
+        L += ["", "No stock changes: everything in this file was already posted."]
+
+    items = stock.list_items(conn)
+    alarms = [i for i in items if i["status"] in ALARM_STATUSES]
+    if alarms:
+        L += ["", "Needs restock" if not dry_run else "Needs restock (before this preview)"]
+        for i in sorted(alarms, key=lambda i: (stock.STATUS_RANK[i["status"]], i["name"].lower())):
+            what = {"negative": "below zero", "out": "out of stock"}.get(i["status"], "low")
+            L.append(f"  ! {i['name']}: {fmt(i['on_hand'])} {i['unit']} left ({what}, alarm at {fmt(i['alarm_at'])})")
+    overdue = [i for i in items if i["stale_days_ago"]]
+    if overdue:
+        L += ["", "Manual counts overdue"]
+        L += [f"  - {i['name']}: not counted for {i['stale_days_ago']} days" for i in overdue]
+
+    if out["issues"]:
+        L += ["", "Not posted (needs your attention)"]
+        grouped: Dict[Any, Dict[str, Any]] = {}
+        for i in out["issues"]:  # one line per product (or per platform when a whole platform has no data)
+            key = (i["reason"], i["day"], i["platform"] if i["reason"] == "no_data" else i["product"])
+            g = grouped.setdefault(key, {"issue": i, "units": 0, "platforms": {}})
+            g["units"] += i["units"]
+            g["platforms"][i["platform"]] = g["platforms"].get(i["platform"], 0) + i["units"]
+        for g in grouped.values():
+            i = g["issue"]
+            if i["reason"] == "no_data":
+                L.append(f"  - {PLATFORM_LABEL.get(i['platform'], i['platform'])} on {i['day']}: {i['message']}")
+            else:
+                split = ", ".join(f"{PLATFORM_LABEL.get(p, p)} {n}" for p, n in g["platforms"].items())
+                L.append(f"  - {i['product']} - {g['units']} unit(s) ({split}) on {i['day']}: {i['message']}")
+    if out["partial"]:
+        L += ["", "Partial data (sync again later): " + ", ".join(out["partial"])]
+    if out["problems"]:
+        L += ["", "Rows that could not be read: " + "; ".join(out["problems"][:3])]
+    return {"text": "\n".join(L) + "\n", "alarms": [
+        {"name": i["name"], "status": i["status"], "on_hand": i["on_hand"], "unit": i["unit"], "alarm_at": i["alarm_at"]}
+        for i in alarms]}
 
 
 def reorder(conn: sqlite3.Connection) -> Dict[str, Any]:

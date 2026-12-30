@@ -324,7 +324,7 @@ Not requested explicitly; proposed because they fall out of the same data cheapl
 | AD-3 | S | **Dispatch reconciliation** (LB-16 + DA-33): orders without labels, labels without orders, overdue ship-by. | Late dispatch costs ranking and penalties. |
 | AD-4 | S | **Product master manager** UI: books ↔ SKUs ↔ platforms listed ↔ active ↔ display order; add a new product in one step; "last changed" history. | Zero rows, roll-ups and the unmapped-SKU flow all depend on a complete product list (F7). |
 | AD-5 | C | **Returns/RTO daily feed:** import platform return/RTO exports; show units returned or RTO'd per product and reason. | Closes the "ordered ≠ sold" gap (F9) earlier than `pnl_studio`'s monthly view. |
-| AD-6 | C | **Stock ledger:** opening stock, print-run receipts, sales deduction, days of cover, reorder alert. | Turns "sold zero" into "out of stock?"; avoids stock-outs on best-sellers. |
+| AD-6 | C | **Stock ledger:** opening stock, print-run receipts, sales deduction, days of cover, reorder alert. | Turns "sold zero" into "out of stock?"; avoids stock-outs on best-sellers. **Built as the separate tool `tools/inventory_hub`;** `daily` pushes each day's quantities to it over HTTP (`daily_orders/inventory_push.py`, flags `--no-inventory`, `--inventory-url`, `--inventory-key`, `--inventory-dry-run`). |
 | AD-7 | C | **Other channels** (website, Instagram, exhibitions) as a manual "Direct" platform. | Complete quantity picture. |
 | AD-8 | C | **Audit log** of every processed file (hash, time, counts). | Traceability, safe re-runs. |
 
