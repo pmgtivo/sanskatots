@@ -115,6 +115,7 @@ function renderOverview(r) {
     el('p', { class: 'muted' },
       'Base ' + money(ads.base) + ' · GST ' + money(ads.gst) + ' · credits ' + money(ads.credits) +
       ' · total ' + money(ads.total) + ' across ' + ads.days_active + ' of ' + ads.days_in_month + ' days.'),
+    ads.note ? el('p', { class: 'muted' }, ads.note) : null,
     ads.campaigns.length ? table([
       { key: 'campaign', label: 'Campaign' },
       { key: 'days', label: 'Days', fmt: num },
@@ -127,7 +128,7 @@ function renderOverview(r) {
       kpi('Banked (this cohort)', money0(cash.settled), cash.settled_lines + ' settled lines'),
       kpi('Receivable', money0(cash.receivable), cash.receivable_lines + ' unsettled lines', cash.receivable > 0 ? 'neg' : ''),
       kpi('Total earned', money0(cash.total)),
-      kpi('Ads deducted', money0(cash.ads_deducted)),
+      kpi('Ads charged', money0(cash.ads_deducted)),
       kpi('Manufacturing outlay', money0(cash.manufacturing_outlay), 'timing differs from settlement'),
       bank.available ? kpi('Bank settled in ' + r.month_label, money0(bank.banked),
         bank.payouts + ' payouts · any order month') : null)));

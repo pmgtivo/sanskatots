@@ -134,6 +134,7 @@ class PlatformAdapter:
     label = ""
     extensions: List[str] = [".xlsx"]
     implemented = True
+    ads_note = ""  # shown under Ad spend when the platform's basis needs explaining
 
     def matches(self, path: str) -> bool:
         """True if this adapter can parse the given file."""

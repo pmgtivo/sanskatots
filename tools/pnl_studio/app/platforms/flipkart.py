@@ -9,8 +9,11 @@ What it contains
                 offer amount, refund, every marketplace fee, GST, TDS/TCS, the
                 Seller Protection Fund payout and the bank settlement value, plus
                 the order date, SKU and return type. All of it is real money.
-* ``Ads``       wallet top-ups for Flipkart Ads. Top-ups are what leaves the
-                settlement, so they are the ad spend.
+* ``Ads``       Flipkart Ads wallet. ``Wallet Redeem`` + ``GST on Ads Fees`` is what
+                the campaigns actually consumed, so that is the ad spend. Top-ups
+                are only the cash that funded the wallet: Flipkart deducts them
+                from a later payout, so a month's top-ups say little about that
+                month's spend. They stay in the bank view (``load_bank``).
 * ``Summary of report`` the period's totals, ending in ``Net Bank Settlement``,
                 which this adapter uses to prove its own arithmetic.
 
@@ -94,7 +97,7 @@ def _col(frame: pd.DataFrame, *fragments: str) -> pd.Series:
 
 def _summary(path: str) -> Dict[str, object]:
     """Period totals from the Summary sheet, used to reconcile the order rows."""
-    out: Dict[str, object] = {"net_bank": None, "period_end": pd.NaT, "ads_fees": 0.0, "ads_gst": 0.0}
+    out: Dict[str, object] = {"net_bank": None, "period_end": pd.NaT}
     try:
         raw = pd.read_excel(path, sheet_name=_sheet_names(path)[SHEET_SUMMARY], header=None, dtype=object)
     except Exception:
@@ -108,10 +111,6 @@ def _summary(path: str) -> Dict[str, object]:
                 out["period_end"] = pd.Timestamp(max(dates))
         elif "net bank settlement" in cells[1]:
             out["net_bank"] = next((float(v) for v in values[2:] if pd.notna(v)), None)
-        elif cells[1] == "ads fees":
-            out["ads_fees"] = next((float(v) for v in values[2:] if pd.notna(v)), 0.0)
-        elif cells[2] == "gst on ads fees":
-            out["ads_gst"] = next((float(v) for v in values[3:] if pd.notna(v)), 0.0)
     return out
 
 
@@ -193,23 +192,28 @@ class FlipkartAdapter(PlatformAdapter):
         out["snapshot"] = out["event_date"].max()
         return finalise_orders(out)
 
+    ads_note = (
+        "Flipkart ad spend is the wallet consumption (Wallet Redeem + GST on Ads Fees) of campaigns "
+        "settled in this month's payouts. Wallet top-ups are not used here: Flipkart deducts them from a "
+        "later payout, so they lag the spend. They stay in the bank view."
+    )
+
     def load_ads(self, path: str) -> pd.DataFrame:
         ads = self._ads_rows(path)
         if ads.empty:
             return empty_ads()
-        info = _summary(path)
-        total_fees = abs(float(info["ads_fees"])) + abs(float(info["ads_gst"]))
-        gst_share = abs(float(info["ads_gst"])) / total_fees if total_fees else 0.0
-        spend = -ads["settlement"]
-        spend = spend[spend.abs() > 1e-9]
-        ads = ads.loc[spend.index]
+        ads = ads[(ads["redeem"].abs() > 1e-9) | (ads["gst"].abs() > 1e-9)]
+        if ads.empty:
+            return empty_ads()
+        ads = ads.groupby(["neft", "paid_on", "txn"], as_index=False)[["redeem", "gst"]].sum()
+        base, gst = -ads["redeem"], -ads["gst"]
         out = pd.DataFrame({
-            "campaign": "Flipkart Ads (wallet top-ups)",
+            "campaign": ads["txn"].values,
             "run_date": ads["paid_on"].values,
-            "ad_cost": (spend * (1 - gst_share)).values,
-            "gst": (spend * gst_share).values,
+            "ad_cost": base.values,
+            "gst": gst.values,
             "credits": 0.0,
-            "total_cost": spend.values,
+            "total_cost": (base + gst).values,
             "source": os.path.basename(path),
             "ref": (ads["neft"] + "|" + ads["txn"]).values,
         })
@@ -259,11 +263,21 @@ class FlipkartAdapter(PlatformAdapter):
         body = body[body.iloc[:, 0].notna()]
         if body.empty:
             return pd.DataFrame()
+        labels = [_norm(c) if pd.notna(c) else "" for c in raw.iloc[1].tolist()]
+
+        def money(label: str) -> pd.Series:
+            idx = next((i for i, c in enumerate(labels) if c.startswith(label)), None)
+            if idx is None:
+                return pd.Series(0.0, index=body.index)
+            return pd.to_numeric(body.iloc[:, idx], errors="coerce").fillna(0.0)
+
         return pd.DataFrame({
             "neft": body.iloc[:, 0].astype(str).str.strip().values,
             "paid_on": pd.to_datetime(body.iloc[:, 1].astype(str), errors="coerce").values,
             "settlement": pd.to_numeric(body.iloc[:, 2], errors="coerce").fillna(0.0).values,
             "txn": body.iloc[:, 5].astype(str).str.strip().values,
+            "redeem": money("wallet redeem (").values,
+            "gst": money("gst on ads fees").values,
         })
 
     # -- settlement rows -> one row per order item -------------------------

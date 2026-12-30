@@ -31,7 +31,9 @@
     "MFWA01": { "book": "My First World Atlas", "cost": 104, "note": "Meesho SKU; cost per user Nov 2026" },
     "MFAB": { "book": "My First World Atlas", "cost": 104, "note": "Amazon SKU; cost per user Nov 2026" },
     "BGB01": { "book": "BhagavadGita Busy Book", "cost": 57, "note": "Meesho SKU for Bhagavad Gita for Kids; cost assumed = ST-BGK-01 - confirm" },
-    "ST-IMB-05": { "book": "Indian Mythology Busy Book", "cost": 160, "note": "cost assumed = ST-IMB-01 - confirm" }
+    "ST-IMB-05": { "book": "Indian Mythology Busy Book", "cost": 160, "note": "cost assumed = ST-IMB-01 - confirm" },
+    "AEATV01": { "book": "A-Z English Alphabet Tracing & Vocabulary", "cost": 240, "note": "Meesho/Flipkart SKU; cost per user Dec 2026, incl. GST + manufacturing, excl. ads and returns" },
+    "HL01": { "book": "Hook and Loop 100Pair", "cost": 50, "note": "Meesho SKU; cost per user Dec 2026, incl. 5% GST + manufacturing, excl. ads and returns" }
   },
   "platforms": {
     "meesho": {

@@ -142,7 +142,7 @@ and payouts are the platform's own figures; nothing is modelled.
 
 | Platform | File read | Where to get it | What it gives |
 | --- | --- | --- | --- |
-| Flipkart | Settlement Report `.xlsx` | Seller Hub → Payments → Settlement Report | per order item: sale, Flipkart-funded offer, refund, every marketplace fee, reverse-shipping fee, GST, TDS/TCS, Seller Protection Fund payout, bank settlement, return type; wallet ad top-ups; NEFT payouts |
+| Flipkart | Settlement Report `.xlsx` | Seller Hub → Payments → Settlement Report | per order item: sale, Flipkart-funded offer, refund, every marketplace fee, reverse-shipping fee, GST, TDS/TCS, Seller Protection Fund payout, bank settlement, return type; wallet ad consumption and top-ups; NEFT payouts |
 | Amazon | Custom Unified Transaction `.csv` | Seller Central → Payments → Reports Repository | sale, promo rebates, selling and other fees, Easy Ship weight fees, return handling fee on refunds, advertising charges, bank transfers, Released/Deferred status |
 
 * **Rows become orders.** Both reports are ledgers of postings. They are folded
@@ -158,8 +158,11 @@ and payouts are the platform's own figures; nothing is modelled.
   open because their return window has not closed. Open orders are left out of
   the return rate, whose denominator is closed orders only.
 * **Claims.** Flipkart's Seller Protection Fund payouts are the claims.
-* **Ads.** Flipkart ad spend is the wallet top-ups netted off the payout (what
-  actually left your money); Amazon's is `Cost of Advertising`.
+* **Ads.** Flipkart ad spend is the wallet *consumption* (`Wallet Redeem` plus
+  `GST on Ads Fees` on the Ads sheet), dated by the payout it settled in. Wallet
+  top-ups are not used: Flipkart deducts them from a later payout, so a month's
+  top-ups lag its spend (December 2026: ₹1.5K of top-ups against ₹10.1K consumed).
+  Top-ups still reach the bank view. Amazon's is `Cost of Advertising`.
 * **Cohort month.** Flipkart orders are dated by order date. Amazon's report
   has no order date, so an order is dated by its sale posting.
 * **Cancellations** are not in either report (neither platform bills a

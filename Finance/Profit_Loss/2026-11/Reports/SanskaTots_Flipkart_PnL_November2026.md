@@ -2,75 +2,77 @@
 
 > Order cohort: every order **placed** in November 2026, regardless of which payment file it arrived in or when it settled.
 
-> **Partial month.** Orders in this platform's reports run 01 Nov to 18 Nov; the last 12 day(s) of the month are not in any report yet, so this cohort is incomplete until the next report is added.
-
 ## 1. Headline
 
 | Metric | Value |
 | --- | ---: |
-| Net profit | Rs 4,565.58 |
-| Gross profit (before ads) | Rs 6,422.54 |
-| Gross sale value | Rs 17,080.00 |
-| Settlement received/receivable | Rs 14,572.34 |
-| Ad spend (incl. GST) | Rs 1,856.96 |
-| Units sold | 56 |
-| Orders | 70 |
-| ASP per order | Rs 244.00 |
-| ASP per unit | Rs 305.00 |
-| Net profit per unit | Rs 81.53 |
-| Net margin on gross sale | 26.73% |
-| Gross margin | 37.60% |
-| Avg COGS per unit | Rs 136.88 |
-| ACOS | 10.87% |
-| TACOS | 13.10% |
-| ROAS | 9.20x |
-| Return % (closed orders) | 6.12% |
-| RTO % (closed orders) | 24.49% |
+| Net profit | Rs 12,402.58 |
+| Gross profit (before ads) | Rs 13,880.71 |
+| Gross sale value | Rs 39,506.00 |
+| Settlement received/receivable | Rs 33,359.71 |
+| Ad spend (incl. GST) | Rs 1,478.13 |
+| Units sold | 126 |
+| Orders | 152 |
+| ASP per order | Rs 259.91 |
+| ASP per unit | Rs 313.54 |
+| Net profit per unit | Rs 98.43 |
+| Net margin on gross sale | 31.39% |
+| Gross margin | 35.14% |
+| Avg COGS per unit | Rs 146.62 |
+| ACOS | 3.74% |
+| TACOS | 4.42% |
+| ROAS | 26.73x |
+| Return % (closed orders) | 3.29% |
+| RTO % (closed orders) | 15.13% |
 
 ## 2. Cohort build
 
 | Step | Rows |
 | --- | ---: |
-| Rows across all de-duplicated payment files | 411 |
-| Excluded (order placed outside November 2026) | 341 |
-| Kept (order placed in November 2026) | 70 |
-| — real order lines | 70 |
+| Rows across all de-duplicated payment files | 731 |
+| Excluded (order placed outside November 2026) | 579 |
+| Kept (order placed in November 2026) | 152 |
+| — real order lines | 152 |
 | — fee-adjustment lines | 0 |
-| Unique orders | 70 |
+| Unique orders | 152 |
 
 ## 3. Order funnel
 
 | Status | Orders | Units | Gross sale | Settlement | % of orders |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Delivered | 34 | 34 | Rs 8,816.00 | Rs 9,044.95 | 48.57% |
-| In Transit | 21 | 22 | Rs 5,356.00 | Rs 5,370.62 | 30.00% |
-| RTO | 12 | 12 | Rs 2,373.00 | Rs 213.79 | 17.14% |
-| Return | 3 | 3 | Rs 535.00 | Rs -57.01 | 4.29% |
+| Delivered | 124 | 126 | Rs 33,433.00 | Rs 34,207.76 | 81.58% |
+| RTO | 23 | 23 | Rs 4,922.00 | Rs 60.20 | 15.13% |
+| Return | 5 | 5 | Rs 1,151.00 | Rs -908.25 | 3.29% |
 
-- Return rate on closed orders: **6.12%** (excludes 21 still in transit)
-- RTO rate on closed orders: **24.49%**
-- Combined return + RTO leakage on all orders: **21.43%**
+- Return rate on closed orders: **3.29%** (excludes 0 still in transit)
+- RTO rate on closed orders: **15.13%**
+- Combined return + RTO leakage on all orders: **18.42%**
 
 ## 4. Ad spend
 
-Base Rs 1,856.96 · GST Rs 0.00 · credits Rs 0.00 · **total Rs 1,856.96** across 2 of 30 days.
+Base Rs 1,252.45 · GST Rs 225.68 · credits Rs 0.00 · **total Rs 1,478.13** across 8 of 30 days.
+
+> Flipkart ad spend is the wallet consumption (Wallet Redeem + GST on Ads Fees) of campaigns settled in this month's payouts. Wallet top-ups are not used here: Flipkart deducts them from a later payout, so they lag the spend. They stay in the bank view.
 
 | Campaign | Days | Spend | Share |
 | --- | ---: | ---: | ---: |
-| Flipkart Ads (wallet top-ups) | 2 | Rs 1,856.96 | 100.0% |
+| RH5IDJRWYKO2 | 8 | Rs 1,379.87 | 93.4% |
+| QIR4FL4WFV48 | 8 | Rs 56.70 | 3.8% |
+| HMJ6QXLCUKOS | 1 | Rs 41.56 | 2.8% |
 
 ## 5. Book-level P&L
 
 | Book | Units | ASP | Gross sale | Settlement | COGS | Write-off | Gross profit | Ad alloc. | Net profit | NP/unit | NP % |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Montessori Busy Book | 12 | Rs 307.40 | Rs 4,639.00 | Rs 4,090.90 | Rs -2,124.00 | Rs -159.30 | Rs 1,807.60 | Rs -504.36 | Rs 1,303.24 | Rs 108.60 | 28.1% |
-| All In One Busy Book | 7 | Rs 445.00 | Rs 3,553.00 | Rs 3,230.77 | Rs -1,834.00 | Rs -78.60 | Rs 1,318.17 | Rs -386.29 | Rs 931.88 | Rs 133.13 | 26.2% |
-| Indian Mythology Busy Book | 5 | Rs 364.33 | Rs 1,837.00 | Rs 1,858.14 | Rs -800.00 | Rs 0.00 | Rs 1,058.14 | Rs -199.72 | Rs 858.42 | Rs 171.68 | 46.7% |
-| Animals Busy Book | 6 | Rs 275.75 | Rs 1,945.00 | Rs 1,720.28 | Rs -900.00 | Rs -45.00 | Rs 775.28 | Rs -211.46 | Rs 563.82 | Rs 93.97 | 29.0% |
-| BhagavadGita Busy Book | 13 | Rs 129.00 | Rs 2,064.00 | Rs 1,510.47 | Rs -741.00 | Rs -51.30 | Rs 718.17 | Rs -224.40 | Rs 493.77 | Rs 37.98 | 23.9% |
-| Pencil Control Tracing Book | 5 | Rs 185.25 | Rs 930.00 | Rs 944.06 | Rs -610.00 | Rs 0.00 | Rs 334.06 | Rs -101.11 | Rs 232.95 | Rs 46.59 | 25.0% |
-| Learn Kannada Book | 4 | Rs 185.67 | Rs 1,127.00 | Rs 759.24 | Rs -424.00 | Rs -63.60 | Rs 271.64 | Rs -122.53 | Rs 149.11 | Rs 37.28 | 13.2% |
-| Shloka and Mantras Book | 4 | Rs 106.00 | Rs 985.00 | Rs 458.48 | Rs -232.00 | Rs -87.00 | Rs 139.48 | Rs -107.09 | Rs 32.39 | Rs 8.10 | 3.3% |
+| Montessori Busy Book | 35 | Rs 314.71 | Rs 12,544.00 | Rs 10,508.92 | Rs -6,195.00 | Rs -318.60 | Rs 3,995.32 | Rs -469.34 | Rs 3,525.98 | Rs 100.74 | 28.1% |
+| All In One Busy Book | 18 | Rs 450.44 | Rs 8,950.00 | Rs 8,307.68 | Rs -4,716.00 | Rs -157.20 | Rs 3,434.48 | Rs -334.87 | Rs 3,099.61 | Rs 172.20 | 34.6% |
+| Animals Busy Book | 14 | Rs 274.43 | Rs 4,966.00 | Rs 4,042.68 | Rs -2,100.00 | Rs -180.00 | Rs 1,762.68 | Rs -185.80 | Rs 1,576.88 | Rs 112.63 | 31.8% |
+| Indian Mythology Busy Book | 8 | Rs 369.12 | Rs 2,953.00 | Rs 2,973.02 | Rs -1,280.00 | Rs 0.00 | Rs 1,693.02 | Rs -110.49 | Rs 1,582.53 | Rs 197.82 | 53.6% |
+| BhagavadGita Busy Book | 19 | Rs 134.61 | Rs 2,939.00 | Rs 2,283.70 | Rs -1,083.00 | Rs -68.40 | Rs 1,132.30 | Rs -109.96 | Rs 1,022.34 | Rs 53.81 | 34.8% |
+| Learn Kannada Book | 12 | Rs 188.92 | Rs 3,217.00 | Rs 2,277.72 | Rs -1,272.00 | Rs -159.00 | Rs 846.72 | Rs -120.37 | Rs 726.35 | Rs 60.53 | 22.6% |
+| Pencil Control Tracing Book | 9 | Rs 186.33 | Rs 1,677.00 | Rs 1,703.29 | Rs -1,098.00 | Rs 0.00 | Rs 605.29 | Rs -62.75 | Rs 542.54 | Rs 60.28 | 32.4% |
+| Shloka and Mantras Book | 9 | Rs 122.78 | Rs 1,902.00 | Rs 899.04 | Rs -522.00 | Rs -121.80 | Rs 255.24 | Rs -71.16 | Rs 184.08 | Rs 20.45 | 9.7% |
+| My First World Atlas | 2 | Rs 179.00 | Rs 358.00 | Rs 363.64 | Rs -208.00 | Rs 0.00 | Rs 155.64 | Rs -13.39 | Rs 142.25 | Rs 71.12 | 39.7% |
 
 > Ad spend is reported by the marketplace at campaign level, not SKU level. It is allocated here pro-rata by gross sale, so per-book ACOS is a modelling assumption, not an observed figure.
 
@@ -78,63 +80,66 @@ Base Rs 1,856.96 · GST Rs 0.00 · credits Rs 0.00 · **total Rs 1,856.96** acro
 
 | Book | Units sold | Units returned | Returns | RTO | Return % | Refunded | Return fees | Stock write-off | Total return cost | Cost per failure |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Montessori Busy Book | 12 | 3 | 1 | 2 | 12.50% | Rs 913.00 | Rs 0.00 | Rs -159.30 | Rs -159.30 | Rs -53.10 |
-| All In One Busy Book | 7 | 1 | 0 | 1 | 0.00% | Rs 421.00 | Rs 0.00 | Rs -78.60 | Rs -78.60 | Rs -78.60 |
-| Indian Mythology Busy Book | 5 | 0 | 0 | 0 | 0.00% | Rs 0.00 | Rs 0.00 | Rs 0.00 | Rs 0.00 | Rs 0.00 |
-| Animals Busy Book | 6 | 1 | 0 | 1 | 0.00% | Rs 272.00 | Rs 0.00 | Rs -45.00 | Rs -45.00 | Rs -45.00 |
-| BhagavadGita Busy Book | 13 | 3 | 1 | 2 | 10.00% | Rs 387.00 | Rs -164.85 | Rs -51.30 | Rs -216.15 | Rs -72.05 |
-| Pencil Control Tracing Book | 5 | 0 | 0 | 0 | 0.00% | Rs 0.00 | Rs 0.00 | Rs 0.00 | Rs 0.00 | Rs 0.00 |
-| Learn Kannada Book | 4 | 2 | 0 | 2 | 0.00% | Rs 380.00 | Rs 0.00 | Rs -63.60 | Rs -63.60 | Rs -31.80 |
-| Shloka and Mantras Book | 4 | 5 | 1 | 4 | 14.29% | Rs 535.00 | Rs -206.85 | Rs -87.00 | Rs -293.85 | Rs -58.77 |
+| Montessori Busy Book | 35 | 6 | 3 | 3 | 7.50% | Rs 1,844.00 | Rs -536.55 | Rs -318.60 | Rs -855.15 | Rs -142.53 |
+| All In One Busy Book | 18 | 2 | 0 | 2 | 0.00% | Rs 842.00 | Rs 0.00 | Rs -157.20 | Rs -157.20 | Rs -78.60 |
+| Animals Busy Book | 14 | 4 | 0 | 4 | 0.00% | Rs 1,124.00 | Rs 0.00 | Rs -180.00 | Rs -180.00 | Rs -45.00 |
+| Indian Mythology Busy Book | 8 | 0 | 0 | 0 | 0.00% | Rs 0.00 | Rs 0.00 | Rs 0.00 | Rs 0.00 | Rs 0.00 |
+| BhagavadGita Busy Book | 19 | 4 | 1 | 3 | 4.55% | Rs 516.00 | Rs -164.85 | Rs -68.40 | Rs -233.25 | Rs -58.31 |
+| Learn Kannada Book | 12 | 5 | 0 | 5 | 0.00% | Rs 950.00 | Rs 0.00 | Rs -159.00 | Rs -159.00 | Rs -31.80 |
+| Pencil Control Tracing Book | 9 | 0 | 0 | 0 | 0.00% | Rs 0.00 | Rs 0.00 | Rs 0.00 | Rs 0.00 | Rs 0.00 |
+| Shloka and Mantras Book | 9 | 7 | 1 | 6 | 6.25% | Rs 797.00 | Rs -206.85 | Rs -121.80 | Rs -328.65 | Rs -46.95 |
+| My First World Atlas | 2 | 0 | 0 | 0 | 0.00% | Rs 0.00 | Rs 0.00 | Rs 0.00 | Rs 0.00 | Rs 0.00 |
 
-Total return cost **Rs 856.50** = 18.8% of net profit.
+Total return cost **Rs 1,913.25** = 15.4% of net profit.
 
 ## 7. SKU detail
 
-| SKU | Book | Cost/unit | Orders | Units | Returns | RTO | ASP | Settle/unit | Contribution/unit | Gross profit |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| ST-MBB-01 | Montessori Busy Book | Rs 177.00 | 14 | 12 | 1 | 2 | Rs 307.40 | Rs 314.68 | Rs 137.68 | Rs 1,807.60 |
-| ST-AIOB-01 | All In One Busy Book | Rs 262.00 | 8 | 7 | 0 | 1 | Rs 445.00 | Rs 461.54 | Rs 199.54 | Rs 1,318.17 |
-| ST-IMB-01 | Indian Mythology Busy Book | Rs 160.00 | 5 | 5 | 0 | 0 | Rs 364.33 | Rs 371.63 | Rs 211.63 | Rs 1,058.14 |
-| ST-ABB-01 | Animals Busy Book | Rs 150.00 | 7 | 6 | 0 | 1 | Rs 275.75 | Rs 286.71 | Rs 136.71 | Rs 775.28 |
-| ST-BGK-01 | BhagavadGita Busy Book | Rs 57.00 | 16 | 13 | 1 | 2 | Rs 129.00 | Rs 128.87 | Rs 71.87 | Rs 718.17 |
-| ST-PCB-01 | Pencil Control Tracing Book | Rs 122.00 | 5 | 5 | 0 | 0 | Rs 185.25 | Rs 188.81 | Rs 66.81 | Rs 334.06 |
-| ST-LK-01 | Learn Kannada Book | Rs 106.00 | 6 | 4 | 0 | 2 | Rs 185.67 | Rs 189.81 | Rs 83.81 | Rs 271.64 |
-| ST-SMB-01 | Shloka and Mantras Book | Rs 58.00 | 9 | 4 | 1 | 4 | Rs 106.00 | Rs 106.89 | Rs 48.89 | Rs 139.48 |
+| SKU | Book | Cost/unit | Orders | Units | Returns | RTO | ASP | Settle/unit | Contribution/unit | Succeeded | Return ship | Damage loss | Loss / succeeded per order | Net contribution/unit | Gross profit |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| ST-MBB-01 | Montessori Busy Book | Rs 177.00 | 40 | 35 | 3 | 3 | Rs 314.71 | Rs 323.94 | Rs 146.94 | 34 | Rs -536.55 | Rs -318.60 | Rs -25.15 | Rs 121.79 | Rs 3,995.32 |
+| ST-AIOB-01 | All In One Busy Book | Rs 262.00 | 20 | 18 | 0 | 2 | Rs 450.44 | Rs 461.54 | Rs 199.54 | 18 | Rs 0.00 | Rs -157.20 | Rs -8.73 | Rs 190.81 | Rs 3,434.48 |
+| ST-ABB-01 | Animals Busy Book | Rs 150.00 | 18 | 14 | 0 | 4 | Rs 274.43 | Rs 286.71 | Rs 136.71 | 14 | Rs 0.00 | Rs -180.00 | Rs -12.86 | Rs 123.85 | Rs 1,762.68 |
+| ST-IMB-01 | Indian Mythology Busy Book | Rs 160.00 | 8 | 8 | 0 | 0 | Rs 369.12 | Rs 371.63 | Rs 211.63 | 8 | Rs 0.00 | Rs 0.00 | Rs 0.00 | Rs 211.63 | Rs 1,693.02 |
+| ST-BGK-01 | BhagavadGita Busy Book | Rs 57.00 | 22 | 19 | 1 | 3 | Rs 134.61 | Rs 136.03 | Rs 79.03 | 18 | Rs -164.85 | Rs -68.40 | Rs -12.96 | Rs 66.07 | Rs 1,132.30 |
+| ST-LK-01 | Learn Kannada Book | Rs 106.00 | 17 | 12 | 0 | 5 | Rs 188.92 | Rs 189.81 | Rs 83.81 | 12 | Rs 0.00 | Rs -159.00 | Rs -13.25 | Rs 70.56 | Rs 846.72 |
+| ST-PCB-01 | Pencil Control Tracing Book | Rs 122.00 | 9 | 9 | 0 | 0 | Rs 186.33 | Rs 189.25 | Rs 67.25 | 9 | Rs 0.00 | Rs 0.00 | Rs 0.00 | Rs 67.25 | Rs 605.29 |
+| ST-SMB-01 | Shloka and Mantras Book | Rs 58.00 | 16 | 9 | 1 | 6 | Rs 122.78 | Rs 122.88 | Rs 64.88 | 9 | Rs -206.85 | Rs -121.80 | Rs -36.52 | Rs 28.36 | Rs 255.24 |
+| MFWA01 | My First World Atlas | Rs 104.00 | 2 | 2 | 0 | 0 | Rs 179.00 | Rs 181.82 | Rs 77.82 | 2 | Rs 0.00 | Rs 0.00 | Rs 0.00 | Rs 77.82 | Rs 155.64 |
+
+> Return loss (return shipping + 30% damage on returned/RTO stock) is spread over succeeded orders (delivered + exchange; in-transit excluded): loss / succeeded per order = loss ÷ succeeded, and net contribution/unit = contribution/unit − that loss.
 
 ## 8. P&L statement
 
 | Line | Amount | % of gross sale |
 | --- | ---: | ---: |
-| Gross sale value (incl. shipping & GST) | Rs 17,080.00 | 100.00% |
-| Less: returns & RTO revenue reversal | Rs -2,908.00 | -17.03% |
-| **NET REVENUE** | Rs 14,172.00 | 82.97% |
+| Gross sale value (incl. shipping & GST) | Rs 39,506.00 | 100.00% |
+| Less: returns & RTO revenue reversal | Rs -6,073.00 | -15.37% |
+| **NET REVENUE** | Rs 33,433.00 | 84.63% |
 | Marketplace commission / selling fees | Rs 0.00 | 0.00% |
 | Forward shipping & handling fees | Rs 0.00 | 0.00% |
-| Return shipping / return handling fees | Rs -371.70 | -2.18% |
+| Return shipping / return handling fees | Rs -908.25 | -2.30% |
 | Affiliate fee | Rs 0.00 | 0.00% |
-| Claims recovered | Rs 0.00 | 0.00% |
-| TDS / TCS | Rs -14.96 | -0.09% |
-| Platform-funded offers / cashback | Rs 274.00 | 1.60% |
-| Other settlement items not itemised above | Rs 513.00 | 3.00% |
-| **TOTAL SETTLEMENT (marketplace pays you)** | Rs 14,572.34 | 85.32% |
-| Less: manufacturing cost of units sold | Rs -7,665.00 | -44.88% |
-| Less: write-off on returns (30% of returned stock) | Rs -484.80 | -2.84% |
-| **GROSS PROFIT** | Rs 6,422.54 | 37.60% |
-| Less: marketplace ads (incl. GST) | Rs -1,856.96 | -10.87% |
-| **NET PROFIT (November 2026 order cohort)** | Rs 4,565.58 | 26.73% |
+| Claims recovered | Rs 60.20 | 0.15% |
+| TDS / TCS | Rs -34.24 | -0.09% |
+| Platform-funded offers / cashback | Rs 809.00 | 2.05% |
+| **TOTAL SETTLEMENT (marketplace pays you)** | Rs 33,359.71 | 84.44% |
+| Less: manufacturing cost of units sold | Rs -18,474.00 | -46.76% |
+| Less: write-off on returns (30% of returned stock) | Rs -1,005.00 | -2.54% |
+| **GROSS PROFIT** | Rs 13,880.71 | 35.14% |
+| Less: marketplace ads (incl. GST) | Rs -1,478.13 | -3.74% |
+| **NET PROFIT (November 2026 order cohort)** | Rs 12,402.58 | 31.39% |
 
 ## 9. Cash position
 
 | Item | Amount |
 | --- | ---: |
-| Settlement already banked | Rs 14,572.34 |
+| Settlement already banked | Rs 33,359.71 |
 | Settlement still receivable | Rs 0.00 |
-| Total earned on November 2026 orders | Rs 14,572.34 |
-| Cash deducted for ads | Rs 1,856.96 |
-| Manufacturing outlay on units sold | Rs 7,665.00 |
+| Total earned on November 2026 orders | Rs 33,359.71 |
+| Ads charged this month | Rs 1,478.13 |
+| Manufacturing outlay on units sold | Rs 18,474.00 |
 
-**Bank settled in November 2026: Rs 28,920.29** across 16 payout(s), whichever month the orders were placed. It differs from the cohort's settled amount (Rs 14,572.34) by Rs 14,347.95: payouts also settle earlier months' orders, and this month's late orders are paid next month.
+**Bank settled in November 2026: Rs 28,920.29** across 16 payout(s), whichever month the orders were placed. It differs from the cohort's settled amount (Rs 33,359.71) by Rs -4,439.42: payouts also settle earlier months' orders, and this month's late orders are paid next month.
 
 | Date | Reference | Kind | Amount |
 | --- | --- | --- | ---: |
@@ -157,89 +162,96 @@ Total return cost **Rs 856.50** = 18.8% of net profit.
 
 ## 10. Break-even & sensitivity
 
-- Break-even ad spend (gross profit before ads): **Rs 6,422.54** — you spent Rs 1,856.96 (28.9% of it).
-- Break-even blended COGS per unit: **Rs 227.06** vs actual Rs 136.88 (headroom Rs 90.19).
+- Break-even ad spend (gross profit before ads): **Rs 13,880.71** — you spent Rs 1,478.13 (10.6% of it).
+- Break-even blended COGS per unit: **Rs 253.03** vs actual Rs 146.62 (headroom Rs 106.41).
 
-Each failed order costs Rs 111.06 (return shipping Rs 70.00 + 30% stock write-off on a Rs 136.88 average unit):
+Each failed order costs Rs 113.99 (return shipping Rs 70.00 + 30% stock write-off on a Rs 146.62 average unit):
 
 | Return rate | Return cost | Net profit |
 | --- | ---: | ---: |
-| 4.00% | Rs 310.98 | Rs 4,587.79 |
-| 4.29% | Rs 333.52 | Rs 4,565.25 |
-| 6.00% | Rs 466.46 | Rs 4,432.31 |
-| 8.00% | Rs 621.95 | Rs 4,276.82 |
-| 10.00% | Rs 777.44 | Rs 4,121.33 |
-| 12.00% | Rs 932.93 | Rs 3,965.84 |
-| 15.00% | Rs 1,166.16 | Rs 3,732.61 |
+| 3.29% | Rs 570.02 | Rs 12,402.49 |
+| 4.00% | Rs 693.03 | Rs 12,279.48 |
+| 6.00% | Rs 1,039.55 | Rs 11,932.96 |
+| 8.00% | Rs 1,386.07 | Rs 11,586.44 |
+| 10.00% | Rs 1,732.58 | Rs 11,239.93 |
+| 12.00% | Rs 2,079.10 | Rs 10,893.41 |
+| 15.00% | Rs 2,598.87 | Rs 10,373.63 |
 
 ## 11. Conservative view
 
-Applying the observed 30.61% failure rate to the 21 orders still in transit:
+Applying the observed 18.42% failure rate to the 0 orders still in transit:
 
 | Item | Amount |
 | --- | ---: |
-| Settlement at risk | Rs 1,644.07 |
-| Stock recovered (70% resellable) | Rs 601.50 |
-| Extra return shipping | Rs 94.29 |
-| **Reported net profit** | Rs 4,565.58 |
-| **Conservative net profit** | Rs 3,428.72 |
-| Downside risk | Rs 1,136.86 (24.9%) |
-| Worst case (every in-transit order fails) | Rs -380.14 |
+| Settlement at risk | Rs 0.00 |
+| Stock recovered (70% resellable) | Rs 0.00 |
+| Extra return shipping | Rs 0.00 |
+| **Reported net profit** | Rs 12,402.58 |
+| **Conservative net profit** | Rs 12,402.58 |
+| Downside risk | Rs 0.00 (0.0%) |
+| Worst case (every in-transit order fails) | Rs 12,402.58 |
 
 ## 12. Returns & claims
 
 | Metric | Value |
 | --- | ---: |
-| Closed orders (excludes 21 still in transit) | 49 |
-| Customer returns | 3 (6.12%) |
-| RTO / courier returns | 12 (24.49%) |
-| Failed orders (return + RTO) | 15 (30.61%) |
-| Units returned | 15 |
-| Value refunded to customers | Rs 2,908.00 (17.03% of gross sale) |
-| Return shipping paid | Rs 371.70 |
-| Stock written off | Rs 484.80 |
-| **Total return loss** | Rs 856.50 |
-| Claims received (none) | Rs 0.00 |
-| Claim recovery of return loss | 0.0% |
+| Closed orders (excludes 0 still in transit) | 152 |
+| Customer returns | 5 (3.29%) |
+| RTO / courier returns | 23 (15.13%) |
+| Failed orders (return + RTO) | 28 (18.42%) |
+| Units returned | 28 |
+| Value refunded to customers | Rs 6,073.00 (15.37% of gross sale) |
+| Return shipping paid | Rs 908.25 |
+| Stock written off | Rs 1,005.00 |
+| **Total return loss** | Rs 1,913.25 |
+| Claims received (platform report) | Rs 60.20 |
+| Claim recovery of return loss | 3.1% |
 | Cancelled before shipping | 0 (0.0%) |
+
+| Claim reason | Claims | Amount |
+| --- | ---: | ---: |
+| Seller Protection Fund payout | 2 | Rs 60.20 |
 
 **By book**
 
 | Book | Closed | Returns | RTO | Failed % | Return loss | Claims | Flag |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Montessori Busy Book | 8 | 1 | 2 | 37.5% | Rs 159.30 | Rs 0.00 |  |
-| BhagavadGita Busy Book | 10 | 1 | 2 | 30.0% | Rs 216.15 | Rs 0.00 |  |
-| Shloka and Mantras Book | 7 | 1 | 4 | 71.4% | Rs 293.85 | Rs 0.00 | low volume |
-| Learn Kannada Book | 5 | 0 | 2 | 40.0% | Rs 63.60 | Rs 0.00 | low volume |
-| All In One Busy Book | 7 | 0 | 1 | 14.3% | Rs 78.60 | Rs 0.00 | low volume |
-| Animals Busy Book | 5 | 0 | 1 | 20.0% | Rs 45.00 | Rs 0.00 | low volume |
-| Indian Mythology Busy Book | 3 | 0 | 0 | 0.0% | Rs 0.00 | Rs 0.00 | low volume |
-| Pencil Control Tracing Book | 4 | 0 | 0 | 0.0% | Rs 0.00 | Rs 0.00 | low volume |
+| Shloka and Mantras Book | 16 | 1 | 6 | 43.8% | Rs 328.65 | Rs 0.00 | HIGH |
+| Learn Kannada Book | 17 | 0 | 5 | 29.4% | Rs 159.00 | Rs 0.00 | HIGH |
+| Animals Busy Book | 18 | 0 | 4 | 22.2% | Rs 180.00 | Rs 28.70 |  |
+| BhagavadGita Busy Book | 22 | 1 | 3 | 18.2% | Rs 233.25 | Rs 0.00 |  |
+| Montessori Busy Book | 40 | 3 | 3 | 15.0% | Rs 855.15 | Rs 31.50 |  |
+| All In One Busy Book | 20 | 0 | 2 | 10.0% | Rs 157.20 | Rs 0.00 |  |
+| Indian Mythology Busy Book | 8 | 0 | 0 | 0.0% | Rs 0.00 | Rs 0.00 | clean |
+| Pencil Control Tracing Book | 9 | 0 | 0 | 0.0% | Rs 0.00 | Rs 0.00 | clean |
+| My First World Atlas | 2 | 0 | 0 | 0.0% | Rs 0.00 | Rs 0.00 | low volume |
 
 **By SKU**
 
 | SKU | Closed | Returns | RTO | Failed % | Return loss | Claims | Flag |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| ST-MBB-01 | 8 | 1 | 2 | 37.5% | Rs 159.30 | Rs 0.00 |  |
-| ST-BGK-01 | 10 | 1 | 2 | 30.0% | Rs 216.15 | Rs 0.00 |  |
-| ST-SMB-01 | 7 | 1 | 4 | 71.4% | Rs 293.85 | Rs 0.00 | low volume |
-| ST-LK-01 | 5 | 0 | 2 | 40.0% | Rs 63.60 | Rs 0.00 | low volume |
-| ST-ABB-01 | 5 | 0 | 1 | 20.0% | Rs 45.00 | Rs 0.00 | low volume |
-| ST-AIOB-01 | 7 | 0 | 1 | 14.3% | Rs 78.60 | Rs 0.00 | low volume |
-| ST-IMB-01 | 3 | 0 | 0 | 0.0% | Rs 0.00 | Rs 0.00 | low volume |
-| ST-PCB-01 | 4 | 0 | 0 | 0.0% | Rs 0.00 | Rs 0.00 | low volume |
+| ST-SMB-01 | 16 | 1 | 6 | 43.8% | Rs 328.65 | Rs 0.00 | HIGH |
+| ST-LK-01 | 17 | 0 | 5 | 29.4% | Rs 159.00 | Rs 0.00 | HIGH |
+| ST-ABB-01 | 18 | 0 | 4 | 22.2% | Rs 180.00 | Rs 28.70 |  |
+| ST-BGK-01 | 22 | 1 | 3 | 18.2% | Rs 233.25 | Rs 0.00 |  |
+| ST-MBB-01 | 40 | 3 | 3 | 15.0% | Rs 855.15 | Rs 31.50 |  |
+| ST-AIOB-01 | 20 | 0 | 2 | 10.0% | Rs 157.20 | Rs 0.00 |  |
+| ST-IMB-01 | 8 | 0 | 0 | 0.0% | Rs 0.00 | Rs 0.00 | clean |
+| ST-PCB-01 | 9 | 0 | 0 | 0.0% | Rs 0.00 | Rs 0.00 | clean |
+| MFWA01 | 2 | 0 | 0 | 0.0% | Rs 0.00 | Rs 0.00 | low volume |
 
 **By payment mode**
 
 | Mode | Closed | Returns | RTO | Failed % | Return loss | Claims | Flag |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| COD | 34 | 1 | 10 | 32.4% | Rs 415.80 | Rs 0.00 |  |
-| Prepaid | 15 | 2 | 2 | 26.7% | Rs 440.70 | Rs 0.00 |  |
+| COD | 95 | 3 | 19 | 23.2% | Rs 1,402.05 | Rs 60.20 |  |
+| Prepaid | 57 | 2 | 4 | 10.5% | Rs 511.20 | Rs 0.00 |  |
 
-- 21 order(s) are still open, so their returns are not in these figures yet. The rate is measured on the 49 closed orders.
-- Highest failure rate: Montessori Busy Book at 37.5% (3 of 8 closed), against 30.6% overall.
-- Costliest returns: Shloka and Mantras Book, 293.85 lost to return shipping and unsellable stock.
-- Return loss of 856.50 has no claims recorded. If any returned parcel arrived wrong, damaged or short, raise the claim in the seller panel and enter the totals in Config.
+- Highest failure rate: Shloka and Mantras Book at 43.8% (7 of 16 closed), against 18.4% overall.
+- Costliest returns: Montessori Busy Book, 855.15 lost to return shipping and unsellable stock.
+- COD orders fail 23.2% of the time against 10.5% for Prepaid.
+- Claims recovered 60.20, which is 3.1% of the 1913.25 return loss.
+- 26 of 28 failed orders have no claim against them. Check whether any came back wrong, damaged or incomplete.
 
 ---
 

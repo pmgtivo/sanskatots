@@ -56,6 +56,7 @@ def _run(platform: str, month: str, resell_rate: Optional[float], return_ship: O
         "rows_after_dedupe": data["rows_after_dedupe"],
         "errors": data["errors"],
     }
+    result["ads"]["note"] = platforms.get(platform).ads_note
     return result
 
 

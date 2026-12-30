@@ -107,6 +107,9 @@ def render(result: Dict[str, Any]) -> str:
     add("Base %s · GST %s · credits %s · **total %s** across %d of %d days."
         % (_money(ads["base"], cur), _money(ads["gst"], cur), _money(ads["credits"], cur),
            _money(ads["total"], cur), ads["days_active"], ads["days_in_month"]))
+    if ads.get("note"):
+        add("")
+        add("> %s" % ads["note"])
     if ads["campaigns"]:
         add("")
         add(_table(["Campaign", "Days", "Spend", "Share"],
@@ -179,7 +182,7 @@ def render(result: Dict[str, Any]) -> str:
         ["Settlement already banked", _money(cash["settled"], cur)],
         ["Settlement still receivable", _money(cash["receivable"], cur)],
         ["Total earned on %s orders" % label, _money(cash["total"], cur)],
-        ["Cash deducted for ads", _money(cash["ads_deducted"], cur)],
+        ["Ads charged this month", _money(cash["ads_deducted"], cur)],
         ["Manufacturing outlay on units sold", _money(cash["manufacturing_outlay"], cur)],
     ]))
     if cash["receivable"] > 0:

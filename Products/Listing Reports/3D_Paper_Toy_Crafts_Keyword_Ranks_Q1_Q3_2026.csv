@@ -1,0 +1,61 @@
+term,Feb26,Oct26,Q1_26,Q2_26,Q3_26,best_rank,group,use (Books / Activity Book lane),note
+activity book for 5 year old,18005,25568,15668,18135,20272,15668,Activity book (Books lane),"Title/bullets: 'Activity Book', age; backend '5'",Top clicks land in Books (brain-booster workbooks)
+activity book for 4 year old,52952,53715,43115,35861,46792,35861,Activity book (Books lane),Title ('Age 4 to 12'); backend '4',
+activity book for 7 + year old,54210,66290,36520,31014,58813,31014,Activity book (Books lane),Backend ('7'),
+activity book for 7 year old,54549,80614,41709,38481,68405,38481,Activity book (Books lane),Backend ('7'),
+activity book for 6 year old,128946,229019,102898,79891,165700,79891,Activity book (Books lane),Backend ('6'),
+kids activity book 5-6 years,100451,125449,84174,70308,97838,70308,Activity book (Books lane),"Backend ('5','6')",
+kids activity book 7-8 years,,322976,173417,132355,,132355,Activity book (Books lane),"Backend ('7','8')",
+activity books for kids 9-12 years,,,,156130,,156130,Activity book (Books lane),Backend ('9'-'11'),Upper end of the 4-12 range
+activity book,76916,46308,70406,65311,48312,46308,Activity book (Books lane),Title ('Activity Book'),
+activity book for kids,,102968,,,,102968,Activity book (Books lane),Title ('Activity Book for Kids'),Oct only
+kids activity book,205150,133114,,,138085,133114,Activity book (Books lane),Title,
+activity book for 3+ year old,22599,27552,25823,18630,17701,17701,Activity book (Books lane),Skip,Cover warns 0-3; kit is 4+
+activity book for 3 year old,63638,72566,65072,45767,55512,45767,Activity book (Books lane),Skip,Age mismatch
+kids activity book 3-4 years,91102,90770,92471,108783,84269,84269,Activity book (Books lane),Skip,Age mismatch
+craft book,176049,,171484,159365,169386,159365,Craft (Books lane),Title ('Craft Activity Book'),
+3d books for kids,189346,294425,,,184631,184631,Craft (Books lane),Ads (test),Likely pop-up/3D picture books
+stickers for kids activity,18356,,17949,14099,10209,10209,Craft (Books lane),Title/bullets ('Stickers'),Rank ~10k; mixed sticker products
+sticker activity book,,200525,,,,200525,Craft (Books lane),Backend (test),Kit has 1 sticker sheet only
+sticker book,3017,,2985,2017,1459,1459,Craft (Books lane),Skip,Rank 1.5k but intent is sticker books; kit has 1 sticker sheet
+paper doll house book,148235,249380,140522,135123,,135123,Craft (Books lane),Ads (test),
+pop up books for kids,38026,75802,46203,46946,51069,38026,Craft (Books lane),Skip,Buyers want pop-up story books
+origami book,102694,,99767,105887,130805,99767,Craft (Books lane),Skip,Folding-only intent; BIS #120
+brain booster book for kids 3 - 5 years,74547,119086,72062,73773,82828,72062,Craft (Books lane),Skip,"Workbook intent, age mismatch"
+finger puppets for kids,,,,46786,49722,46786,Craft (Books lane),Skip until BIS opinion,BIS #131 puppets; Books-lane risk
+diy kit for kids,25695,26267,24809,16188,16519,16188,Craft / DIY,Title ('DIY'); top clicks land in Home/Toys,Weak brand ownership (Nov report: top product 4.6% of clicks)
+diy kit,46508,27398,39459,26856,23786,23786,Craft / DIY,Title ('DIY'),
+craft kit for girls 9-12,20770,24984,17519,12333,13693,12333,Craft / DIY,Ads,Best in Q2 (summer holidays)
+art and craft kit for girls 9-12,29983,29581,27113,19848,15679,15679,Craft / DIY,Ads,
+art & craft kits,,65904,,58471,27296,27296,Craft / DIY,Title ('Craft'),Doubles in volume Q1 to Q3
+craft set for kids 6-12,70589,77525,50504,33173,46678,33173,Craft / DIY,Ads,
+craft kit,48285,51629,41563,36775,35550,35550,Craft / DIY,Ads,
+diy craft kits,41271,,39713,,,39713,Craft / DIY,Ads,
+kids art and craft kit,168359,193763,165232,147042,151712,147042,Craft / DIY,Ads,
+art kit for kids 6-12,25060,41838,23246,26122,27505,23246,Craft / DIY,Ads,
+diy kit for kids 10-12 years,,,,125317,172871,125317,Craft / DIY,Skip,Kit is Level 1 (cover); older-kid intent
+return gifts for birthday party,1102,1623,1157,1751,921,921,Gifting,"Backend ('return', 'party', 'favour')",Buyers want cheap multi-packs; low conversion at Rs 449+
+gift for girls age 8 - 10 years,2965,3910,2898,3658,1784,1784,Gifting,Title tail ('Gift ... Boys & Girls'),Peaks in Q3 (festive); top clicks land in Toys
+birthday gift for kids,3851,23082,4452,12800,19275,3851,Gifting,Title tail / bullets,"Strongest Jan-Mar, much weaker Q2-Q4"
+return gift for kids age 6-10,3421,6498,3448,5165,4741,3421,Gifting,Ads,
+birthday return gift for kids,5288,6626,5630,8159,5114,5114,Gifting,Backend / ads,
+gift for boys age 8 - 10 years,13249,10028,15103,9687,5587,5587,Gifting,Title tail / ads,Peaks in Q3
+return gift for kids age 10-12,7895,14885,7433,9885,9874,7433,Gifting,Ads,
+birthday gift for girls age 8 - 10,14438,10088,14506,8253,5954,5954,Gifting,Ads,
+birthday gift for boys age 8 - 10,18938,22476,20661,20077,13597,13597,Gifting,Ads,
+gift for kids,18775,6754,17489,24238,10764,6754,Gifting,Ads,Peaks Oct (Diwali)
+return gift for kids age 3-5,27585,42376,27242,34825,27286,27242,Gifting,Skip,Cover warns 0-3; kit is 4+
+fine motor skill toys for kids,145110,197792,150814,154113,148056,145110,Scissor skills,Backend ('fine motor'),Contains 'toys'; use the skill words only
+craft scissors set for kids,,158419,,32704,24589,24589,Scissor skills,Skip,"Buyers want a scissors set, not a book"
+scissors for kids craft safe,187453,196456,162993,81182,91019,81182,Scissor skills,Skip,Office Products intent
+kids scissors 3 to 5 years activity,,248679,,129788,155361,129788,Scissor skills,Skip,Age mismatch
+educational toys for 5+ year old,22397,34439,23301,23688,23004,22397,Adjacent,Skip,Toys lane (BIS)
+stem toys,61629,45235,71285,,182722,45235,Adjacent,Skip,Toys lane (BIS)
+3d puzzle,30636,43843,32395,33220,36673,30636,Adjacent,Skip,Rigid puzzles; toys
+3d puzzles for kids,194809,163492,166783,136957,130639,130639,Adjacent,Skip,Rigid puzzles; toys
+origami paper for craft,21820,,21486,16879,17901,16879,Niche / avoid,Skip,Plain folding paper; BIS origami category; kit is cut-and-paste
+origami kit,,106501,,127761,137097,106501,Niche / avoid,Skip,As above
+paper craft kit,,305794,,,,305794,Niche / avoid,Description only,Rank ~306k (Oct); Office Products clicks
+screen free toys for kids for 2 year old,204336,273796,,,,204336,Niche / avoid,Description ('screen-free'),Age mismatch; useful as a phrase only
+kids diy activity kit,,312438,,,,312438,Niche / avoid,Ads (test),
+snip snip art & craft activity kit,177753,280934,173249,,153747,153747,Branded (do not use),Skip,Skillmatics trademark
